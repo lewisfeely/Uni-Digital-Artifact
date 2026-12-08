@@ -89,7 +89,7 @@ class DartTrapTest {
         state.movePlayer(Direction.LEFT);    // reach the checkpoint at column 6
         state.movePlayer(Direction.RIGHT);   // step back to column 7
         state.getPlayer().takeDamage(28);    // only 2 HP left
-        runFor(state, 3.0);
+        runFor(state, 6.0);                  // the dart hits, then the 2.5 s death plays out
         assertEquals(30, state.getPlayer().getHp());
         assertEquals(6, state.getPlayer().getCol());
     }

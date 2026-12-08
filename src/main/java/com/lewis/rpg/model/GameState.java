@@ -29,6 +29,10 @@ public class GameState {
     // ---- player combat settings ----
     public static final double PLAYER_SLIDE_SPEED = 5.0;     // squares per second
     public static final double INVINCIBLE_SECONDS = 0.8;     // after being hit, can't be hit again
+    /** How long the player's death lasts: the fall, then the fade to black, before the respawn. */
+    public static final double PLAYER_DEATH_TIME = 2.5;
+    /** How long the screen takes to fade back in after the respawn. */
+    public static final double RESPAWN_FADE_TIME = 0.6;
     public static final double SWING_COOLDOWN = 0.4;
     public static final double ARROW_COOLDOWN = 0.8;
     public static final int SWING_MIN_DAMAGE = 3;
@@ -57,6 +61,8 @@ public class GameState {
 
     // ---- timers, in seconds, counted down in update() ----
     private double invincibleTime = 0;   // > 0 means the player can't be hurt
+    private double deathTime = 0;        // > 0 while the player is dying (counts down to the respawn)
+    private double respawnFadeTime = 0;  // > 0 while the screen fades back in after a respawn
     private double swingCooldown = 0;    // > 0 means the sword isn't ready yet
     private double arrowCooldown = 0;    // > 0 means the bow isn't ready yet
     private double bowAnimationTime = 0; // > 0 while the bow-shooting animation plays
@@ -114,6 +120,9 @@ public class GameState {
      * @return true if the player actually moved
      */
     public boolean movePlayer(Direction direction) {
+        if (isPlayerDying()) {
+            return false;   // no moving while collapsed
+        }
         // 1. work out the square the player is trying to step onto
         player.setFacing(direction);   // turn even if something blocks the way
         int newRow = player.getRow() + direction.getRowChange();
@@ -239,7 +248,7 @@ public class GameState {
      * @return true if a swing started (false while the sword is cooling down)
      */
     public boolean swing() {
-        if (swingCooldown > 0) {
+        if (swingCooldown > 0 || isPlayerDying()) {
             return false;   // still cooling down from the last swing
         }
         double[] dir = aimDirection();
@@ -265,7 +274,7 @@ public class GameState {
      * @return true if an arrow was fired (false while the bow is cooling down)
      */
     public boolean shootArrow() {
-        if (arrowCooldown > 0) {
+        if (arrowCooldown > 0 || isPlayerDying()) {
             return false;   // the bow isn't ready yet
         }
         double[] dir = aimDirection();
@@ -323,6 +332,17 @@ public class GameState {
             return;
         }
 
+        // 0b. while the player is dying the world holds still for the death animation,
+        //     then the player respawns at the checkpoint
+        if (isPlayerDying()) {
+            deathTime -= deltaSeconds;
+            if (deathTime <= 0) {
+                respawn();
+            }
+            return;
+        }
+        respawnFadeTime = Math.max(0, respawnFadeTime - deltaSeconds);
+
         // 1. slide the player and count down every timer (Math.max stops them going below 0)
         player.updateSlide(deltaSeconds, PLAYER_SLIDE_SPEED);
         invincibleTime = Math.max(0, invincibleTime - deltaSeconds);
@@ -337,11 +357,12 @@ public class GameState {
         updateArrows(deltaSeconds);
 
         // 3. every enemy runs its state machine, then the dead ones are taken out of the list
+        //    once their death animation (if they have one - only the knight) has finished
         //    (removeIf deletes every item the test is true for - safer than removing inside the loop)
         for (Enemy enemy : getEnemies()) {
             enemy.update(deltaSeconds, this);
         }
-        getEnemies().removeIf(enemy -> !enemy.isAlive());
+        getEnemies().removeIf(Enemy::isDeathFinished);
 
         // 4. damage numbers drift and fade, and finished ones are removed
         for (DamagePopup popup : popups) {
@@ -515,8 +536,8 @@ public class GameState {
      * After a hit the player can't be hurt again for INVINCIBLE_SECONDS.
      */
     void damagePlayer(int amount, String whatHappened) {
-        if (invincibleTime > 0) {
-            return;   // hit very recently: ignore this one
+        if (invincibleTime > 0 || isPlayerDying()) {
+            return;   // hit very recently, or already collapsed: ignore this one
         }
         player.takeDamage(amount);
         invincibleTime = INVINCIBLE_SECONDS;   // start the invincibility (the renderer blinks the player)
@@ -524,11 +545,39 @@ public class GameState {
         if (player.isAlive()) {
             message = whatHappened + "! (-" + amount + " HP)";
         } else {
-            // out of HP: jump back to the last checkpoint with full health
-            player.placeAt(level().getCheckpointRow(), level().getCheckpointCol());
-            player.heal(player.getMaxHp());
-            message = "You collapse... and wake up back at the checkpoint.";
+            // out of HP: start the death. update() holds the world still while it plays,
+            // then calls respawn()
+            deathTime = PLAYER_DEATH_TIME;
+            arrows.clear();
+            swing = null;
+            message = whatHappened + "... you collapse.";
         }
+    }
+
+    /** Back to the last checkpoint with full health, once the death has played out. */
+    private void respawn() {
+        deathTime = 0;
+        player.placeAt(level().getCheckpointRow(), level().getCheckpointCol());
+        player.heal(player.getMaxHp());
+        getDarts().clear();                      // no dart waiting to hit you the moment you wake
+        invincibleTime = INVINCIBLE_SECONDS;     // and a moment's grace
+        respawnFadeTime = RESPAWN_FADE_TIME;     // the renderer fades the screen back in
+        message = "You wake up back at the checkpoint.";
+    }
+
+    /** True while the player is collapsed and the death animation is playing. */
+    public boolean isPlayerDying() {
+        return deathTime > 0;
+    }
+
+    /** How far through the death the player is: 0 (just fell) to 1 (about to respawn). */
+    public double getDeathProgress() {
+        return 1 - deathTime / PLAYER_DEATH_TIME;
+    }
+
+    /** How dark the screen still is after a respawn: 1 (black) fading to 0 (normal). */
+    public double getRespawnFade() {
+        return respawnFadeTime / RESPAWN_FADE_TIME;
     }
 
     // ------------------------------------------------------------------ helpers for enemies

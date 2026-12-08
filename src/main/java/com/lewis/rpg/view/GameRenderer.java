@@ -97,6 +97,14 @@ public class GameRenderer {
     private final Image knightWalkImage = loadImage("knight_walk.png");
     private final Image knightAttackImage = loadImage("knight_attack.png");
     private static final int KNIGHT_FRAME_SIZE = 64;
+    // knight_death.png: 7 frames, 96 wide x 64 tall - he stands where he does in the other sheets,
+    // with room on the right to fall into: 0 struck, 1-2 drops to one knee, 3-4 topples, 5 lands, 6 lies still
+    private final Image knightDeathImage = loadImage("knight_death.png");
+    private static final int KNIGHT_DEATH_FRAME_WIDTH = 96;
+    /** How long each death frame shows, in seconds; the last one stays until he fades away. */
+    private static final double[] KNIGHT_DEATH_FRAME_TIMES = {0.2, 0.2, 0.5, 0.12, 0.12, 0.25};
+    /** Over his last this-many seconds the fallen knight fades out. */
+    private static final double KNIGHT_FADE_TIME = 0.6;
     // in each frame his feet are 55px down and his body is centred 22px across,
     // so he is drawn this far left and up from his square to stand on it
     private static final int KNIGHT_OFFSET_X = -6;
@@ -198,6 +206,7 @@ public class GameRenderer {
             drawHitboxes(gc, state);
         }
         drawHud(gc, state, map.getRows() * TILE_SIZE, width);
+        drawDeathScreen(gc, state, width, map.getRows() * TILE_SIZE);
         if (state.isShopOpen()) {
             drawShop(gc, state, width, map.getRows() * TILE_SIZE);   // on top of everything
         }
@@ -214,7 +223,7 @@ public class GameRenderer {
             // blinking: (hurt * 20) changes every 0.05 s, and % 2 alternates 0, 1, 0, 1...
             // so the enemy is skipped on every other twentieth of a second
             double hurt = enemy.getHurtFlashTime();
-            if (hurt > 0 && (int) (hurt * 20) % 2 == 0) {
+            if (enemy.isAlive() && hurt > 0 && (int) (hurt * 20) % 2 == 0) {
                 continue;   // blink after being hit
             }
 
@@ -227,6 +236,9 @@ public class GameRenderer {
                 case ORC -> drawOrc(gc, enemy, px, py, now);
                 case KNIGHT -> drawKnight(gc, enemy, px, py, now);
                 default -> drawRat(gc, enemy, px, py, now);
+            }
+            if (!enemy.isAlive()) {
+                continue;   // a dying knight: no "!" or health bar
             }
 
             // ---- shared by every enemy type ----
@@ -284,6 +296,10 @@ public class GameRenderer {
      * to the right of the picture, so it is mirrored when he faces left.
      */
     private void drawKnight(GraphicsContext gc, Enemy enemy, double px, double py, long now) {
+        if (!enemy.isAlive()) {
+            drawKnightDeath(gc, enemy, px, py);
+            return;
+        }
         boolean walking = enemy.getState() == Enemy.State.CHASE;
         Image sheet = walking ? knightWalkImage : knightAttackImage;
         int frame;
@@ -317,6 +333,37 @@ public class GameRenderer {
         gc.drawImage(sheet, frame * KNIGHT_FRAME_SIZE, 0, KNIGHT_FRAME_SIZE, KNIGHT_FRAME_SIZE,
                 KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, KNIGHT_FRAME_SIZE, KNIGHT_FRAME_SIZE);
         gc.restore();
+    }
+
+    /**
+     * The knight's death: steps through KNIGHT_DEATH_FRAME_TIMES to find the frame for how long
+     * he has been dead, then fades him out over his last KNIGHT_FADE_TIME seconds.
+     * Like his attack, the art falls to the right of the picture, so it is mirrored when he faces left.
+     */
+    private void drawKnightDeath(GraphicsContext gc, Enemy enemy, double px, double py) {
+        double t = enemy.getTimeDead();
+        int frame = 0;
+        double frameEnds = KNIGHT_DEATH_FRAME_TIMES[0];
+        while (frame < KNIGHT_DEATH_FRAME_TIMES.length && t >= frameEnds) {
+            frame++;   // past this frame's time: move on to the next one
+            if (frame < KNIGHT_DEATH_FRAME_TIMES.length) {
+                frameEnds += KNIGHT_DEATH_FRAME_TIMES[frame];
+            }
+        }
+        double timeLeft = Enemy.KNIGHT_DEATH_TIME - t;
+        double alpha = Math.max(0, Math.min(1, timeLeft / KNIGHT_FADE_TIME));   // 1 until the last 0.6 s
+
+        gc.save();
+        gc.setGlobalAlpha(alpha);
+        if (enemy.isFacingLeft()) {
+            gc.translate(px + TILE_SIZE, py);
+            gc.scale(-1, 1);
+        } else {
+            gc.translate(px, py);
+        }
+        gc.drawImage(knightDeathImage, frame * KNIGHT_DEATH_FRAME_WIDTH, 0, KNIGHT_DEATH_FRAME_WIDTH, KNIGHT_FRAME_SIZE,
+                KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, KNIGHT_DEATH_FRAME_WIDTH, KNIGHT_FRAME_SIZE);
+        gc.restore();   // also puts the global alpha back to 1
     }
 
     /**
@@ -375,6 +422,59 @@ public class GameRenderer {
         gc.drawImage(sheet, frame * ORC_FRAME_SIZE, 0, ORC_FRAME_SIZE, ORC_FRAME_SIZE,
                 -8, -14, ORC_FRAME_SIZE, ORC_FRAME_SIZE);
         gc.restore();
+    }
+
+    // ------------------------------------------------------------------ the player's death
+
+    /** Seconds the player takes to topple over at the start of the death. */
+    private static final double PLAYER_FALL_TIME = 0.7;
+    /** When the screen starts fading to black, in seconds after the player collapses. */
+    private static final double DEATH_FADE_START = 1.0;
+
+    /**
+     * The player topples over: their standing frame turns 90 degrees about their feet, speeding up
+     * as it goes (progress squared), like something falling. They fall away from the way they face.
+     */
+    private void drawPlayerFall(GraphicsContext gc, GameState state, double drawX, double drawY) {
+        double seconds = state.getDeathProgress() * GameState.PLAYER_DEATH_TIME;
+        double fall = Math.min(1, seconds / PLAYER_FALL_TIME);   // 0 -> 1 over the fall
+        double side = state.getPlayer().getFacing() == Direction.RIGHT ? -1 : 1;
+        gc.save();
+        gc.translate(drawX + TILE_SIZE / 2.0, drawY + TILE_SIZE);   // pivot: the middle of their feet
+        gc.rotate(side * 90 * fall * fall);
+        gc.drawImage(playerSheet, 0, 0, PLAYER_FRAME_SIZE, PLAYER_FRAME_SIZE,
+                -TILE_SIZE / 2.0, -TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        gc.restore();
+    }
+
+    /**
+     * Fades the map to black with "You collapsed..." while the player is dying,
+     * and fades back in after the respawn. Drawn after the HUD so it covers the map only.
+     */
+    private void drawDeathScreen(GraphicsContext gc, GameState state, double width, double mapHeight) {
+        double darkness;
+        if (state.isPlayerDying()) {
+            double seconds = state.getDeathProgress() * GameState.PLAYER_DEATH_TIME;
+            // 0 until DEATH_FADE_START, then up to 1 by the end of the death
+            darkness = Math.max(0, Math.min(1,
+                    (seconds - DEATH_FADE_START) / (GameState.PLAYER_DEATH_TIME - DEATH_FADE_START - 0.3)));
+        } else {
+            darkness = state.getRespawnFade();
+        }
+        if (darkness <= 0) {
+            return;
+        }
+        gc.save();
+        gc.setGlobalAlpha(darkness);
+        gc.setFill(Color.BLACK);
+        gc.fillRect(0, 0, width, mapHeight);
+        if (state.isPlayerDying()) {
+            gc.setFill(Color.rgb(200, 50, 40));
+            gc.setFont(Font.font(36));
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.fillText("You collapsed...", width / 2, mapHeight / 2);
+        }
+        gc.restore();   // puts alpha, font and alignment back
     }
 
     // ------------------------------------------------------------------ the torch light
@@ -832,6 +932,12 @@ public class GameRenderer {
             // frame 0 = top left, 1 = top right, 2 = bottom left, 3 = bottom right
             col = frame % playerSheetColumns;   // remainder = how far across
             row = frame / playerSheetColumns;   // whole-number division = how many rows down
+        }
+
+        // ---- collapsed: play the fall instead of anything else ----
+        if (state.isPlayerDying()) {
+            drawPlayerFall(gc, state, drawX, drawY);
+            return;
         }
 
         // just been hit: blink by skipping every other tenth of a second

@@ -24,6 +24,9 @@ public class Enemy extends Entity {
     /** The kinds of enemy - the renderer uses this to pick the sprite sheet. */
     public enum Type { RAT, ORC, KNIGHT }
 
+    /** How long the knight's death animation plays before he is removed, in seconds. */
+    public static final double KNIGHT_DEATH_TIME = 2.4;
+
     // ---- timings, in seconds, shared by every enemy (the rest are per enemy, below) ----
     public static final double BITE_TIME = 0.15;       // how long the attack hitbox exists
     /** How long it blinks after being hit. */
@@ -47,6 +50,7 @@ public class Enemy extends Entity {
     private boolean facingLeft = true;           // which way to draw it (art only has left/right)
     private boolean biteLanded = false;          // so one bite can only hurt once
     private double hurtFlashTime = 0;            // blink after being hit
+    private double timeDead = 0;                 // seconds since it died (only the knight lingers)
 
     public Enemy(Type type, double windupTime, double stepInterval, double cooldownTime, String attackVerb,
                  String name, int maxHp, int row, int col,
@@ -114,6 +118,12 @@ public class Enemy extends Entity {
 
     /** Runs one frame of the enemy's behaviour. Called by GameState.update() for every enemy. */
     void update(double deltaSeconds, GameState game) {
+        // ---- dead: do nothing except count up while the death animation plays ----
+        if (!isAlive()) {
+            timeDead += deltaSeconds;
+            return;
+        }
+
         // ---- every frame, whatever the state: glide towards its square, count down the blink ----
         updateSlide(deltaSeconds, glideSpeed());
         if (hurtFlashTime > 0) {
@@ -315,6 +325,24 @@ public class Enemy extends Entity {
     }
 
     /** Seconds between steps while chasing. The knight's walk animation is timed from this. */
+    /**
+     * How long this enemy stays on screen after dying. Only the knight has a death animation;
+     * rats and orcs return 0, so they disappear the moment they die, as before.
+     */
+    public double getDeathAnimationTime() {
+        return type == Type.KNIGHT ? KNIGHT_DEATH_TIME : 0;
+    }
+
+    /** True once a dead enemy's death animation has finished, so GameState can remove it. */
+    public boolean isDeathFinished() {
+        return !isAlive() && timeDead >= getDeathAnimationTime();
+    }
+
+    /** Seconds since this enemy died. The renderer picks the knight's death frame from this. */
+    public double getTimeDead() {
+        return timeDead;
+    }
+
     public double getStepInterval() {
         return stepInterval;
     }
