@@ -11,13 +11,13 @@ public class DartTrap {
     /** How long before each shot the trap shows its warning glow. */
     public static final double WARNING_TIME = 0.4;
 
-    // ---- fixed settings ----
+    // fixed settings
     private final int row;               // the wall square the shooter sits in
     private final int col;
     private final Direction direction;   // the way it fires
     private final double fireInterval;   // seconds between shots
 
-    // ---- changes every frame ----
+    // changes every frame
     private double timeUntilFire;        // counts down to the next shot
 
     /**
@@ -59,7 +59,7 @@ public class DartTrap {
         return new Dart(row + direction.getRowChange(), col + direction.getColChange(), direction);
     }
 
-    // ---- getters used for drawing ----
+    // getters used for drawing
 
     public int getRow() {
         return row;

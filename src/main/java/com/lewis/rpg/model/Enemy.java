@@ -27,12 +27,12 @@ public class Enemy extends Entity {
     /** How long the knight's death animation plays before he is removed, in seconds. */
     public static final double KNIGHT_DEATH_TIME = 2.4;
 
-    // ---- timings, in seconds, shared by every enemy (the rest are per enemy, below) ----
+    // timings, in seconds, shared by every enemy (the rest are per enemy, below)
     public static final double BITE_TIME = 0.15;       // how long the attack hitbox exists
     /** How long it blinks after being hit. */
     public static final double HURT_FLASH_TIME = 0.3;
 
-    // ---- this enemy's stats (set once, in the constructor) ----
+    // this enemy's stats (set once, in the constructor)
     private final int minDamage;
     private final int maxDamage;
     private final int sightRange;   // in squares, counted up/down + left/right
@@ -43,7 +43,7 @@ public class Enemy extends Entity {
     private final double cooldownTime;   // rest after an attack, in seconds
     private final String attackVerb;     // "bites" or "smashes", for the message
 
-    // ---- what it is doing right now ----
+    // what it is doing right now
     private State state = State.IDLE;
     private double stateTimer = 0;               // counts down inside timed states
     private Direction facing = Direction.LEFT;   // which square its bite lands in
@@ -118,23 +118,23 @@ public class Enemy extends Entity {
 
     /** Runs one frame of the enemy's behaviour. Called by GameState.update() for every enemy. */
     void update(double deltaSeconds, GameState game) {
-        // ---- dead: do nothing except count up while the death animation plays ----
+        // dead: do nothing except count up while the death animation plays
         if (!isAlive()) {
             timeDead += deltaSeconds;
             return;
         }
 
-        // ---- every frame, whatever the state: glide towards its square, count down the blink ----
+        // every frame, whatever the state: glide towards its square, count down the blink
         updateSlide(deltaSeconds, glideSpeed());
         if (hurtFlashTime > 0) {
             hurtFlashTime = Math.max(0, hurtFlashTime - deltaSeconds);
         }
 
-        // ---- how far away is the player? (squares up/down + squares left/right) ----
+        // how far away is the player? (squares up/down + squares left/right)
         Player player = game.getPlayer();
         int distance = Math.abs(getRow() - player.getRow()) + Math.abs(getCol() - player.getCol());
 
-        // ---- the state machine ----
+        // the state machine
         switch (state) {
             case IDLE -> {
                 // wake up once the player is close enough
@@ -274,7 +274,7 @@ public class Enemy extends Entity {
         hurtFlashTime = HURT_FLASH_TIME;
     }
 
-    // ---- getters used by GameState and the renderer ----
+    // getters used by GameState and the renderer
 
     public State getState() {
         return state;
@@ -295,16 +295,6 @@ public class Enemy extends Entity {
 
     public boolean isBiting() {
         return state == State.BITE;
-    }
-
-    /**
-     * True while this enemy is protected and can't be hurt. Only the knight guards: his shield
-     * blocks every hit while he is standing (IDLE) or marching towards you (CHASE). The moment he
-     * commits to an attack - raising his sword (WINDUP), swinging (BITE) or recovering (COOLDOWN) -
-     * his guard is open and he can be hit. Rats and orcs never guard.
-     */
-    public boolean isGuarding() {
-        return type == Type.KNIGHT && (state == State.IDLE || state == State.CHASE);
     }
 
     /** Which way to draw the sprite: rats only have left/right art, so up/down keep the last one. */

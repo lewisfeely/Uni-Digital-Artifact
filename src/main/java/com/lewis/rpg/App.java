@@ -36,7 +36,7 @@ public class App extends Application {
             "/levels/level3.txt"
     };
 
-    // ---- the two halves of the game: the rules and the drawing ----
+    // the two halves of the game: the rules and the drawing
     private GameState state;
     private final GameRenderer renderer = new GameRenderer();
 
@@ -46,22 +46,22 @@ public class App extends Application {
     /** JavaFX calls this once when the program starts, passing in the window (the Stage). */
     @Override
     public void start(Stage stage) {
-        // ---- load every level up front, so each one remembers its state when you leave it ----
+        // load every level up front, so each one remembers its state when you leave it
         state = LevelLoader.loadGame(LEVEL_FILES);
 
-        // ---- size the window to fit the map exactly, plus the bar at the bottom ----
+        // size the window to fit the map exactly, plus the bar at the bottom
         int width = state.getMap().getCols() * GameRenderer.TILE_SIZE;
         int height = state.getMap().getRows() * GameRenderer.TILE_SIZE + GameRenderer.HUD_HEIGHT;
 
-        // ---- build the window's contents: a Canvas we can draw on, inside a Scene ----
+        // build the window's contents: a Canvas we can draw on, inside a Scene
         Canvas canvas = new Canvas(width, height);
         GraphicsContext gc = canvas.getGraphicsContext2D();   // the "pen" used for all drawing
         Scene scene = new Scene(new StackPane(canvas));
 
-        // ---- keyboard: a key goes down ----
+        // keyboard: a key goes down
         scene.setOnKeyPressed(event -> {
             KeyCode code = event.getCode();
-            // ---- while the shop is open, only the shop's keys do anything ----
+            // while the shop is open, only the shop's keys do anything
             if (state.isShopOpen()) {
                 switch (code) {
                     case DIGIT1, NUMPAD1 -> state.buySwordUpgrade();
@@ -71,40 +71,29 @@ public class App extends Application {
                 }
                 return;
             }
-            // attack and debug keys are checked first; "return" stops them also being treated as movement
-            if (code == KeyCode.J) {
-                state.swing();              // sword towards the cursor (ignored while cooling down)
-                return;
-            }
-            if (code == KeyCode.K) {
-                state.shootArrow();         // arrow at the cursor (ignored while cooling down)
-                return;
-            }
-            if (code == KeyCode.H) {
-                renderer.toggleHitboxes();  // debug view
-                return;
-            }
-            if (code == KeyCode.L) {
-                renderer.toggleDarkness();  // turn the torch darkness off/on while testing levels
-                return;
-            }
-            // movement keys: remember the key is held, and take a step straight away
-            Direction direction = toDirection(code);
-            if (direction != null && !heldDirections.contains(direction)) {
-                heldDirections.add(direction);
-                // a quick tap still moves one square, even if released before the next frame
-                if (!state.getPlayer().isMoving()) {
-                    state.movePlayer(direction);
+            switch (code) {
+                case J -> state.swing();              // sword towards the cursor (ignored while cooling down)
+                case K -> state.shootArrow();         // arrow at the cursor (ignored while cooling down)
+                default -> {
+                    // movement keys: remember the key is held, and take a step straight away
+                    Direction direction = toDirection(code);
+                    if (direction != null && !heldDirections.contains(direction)) {
+                        heldDirections.add(direction);
+                        // a quick tap still moves one square, even if released before the next frame
+                        if (!state.getPlayer().isMoving()) {
+                            state.movePlayer(direction);
+                        }
+                    }
                 }
             }
         });
-        // ---- mouse: aiming ----
+        // mouse: aiming
         // the mouse aims: convert pixels to squares and tell the game where the cursor is
         scene.setOnMouseMoved(event -> state.setAim(
                 event.getX() / GameRenderer.TILE_SIZE, event.getY() / GameRenderer.TILE_SIZE));
         scene.setOnMouseDragged(event -> state.setAim(
                 event.getX() / GameRenderer.TILE_SIZE, event.getY() / GameRenderer.TILE_SIZE));
-        // ---- keyboard: a key comes back up - stop walking that way ----
+        // keyboard: a key comes back up - stop walking that way
         scene.setOnKeyReleased(event -> {
             Direction direction = toDirection(event.getCode());
             if (direction != null) {
@@ -118,7 +107,7 @@ public class App extends Application {
             }
         });
 
-        // ---- the game loop: JavaFX calls handle() before every screen refresh (about 60 times a second) ----
+        // the game loop: JavaFX calls handle() before every screen refresh (about 60 times a second)
         new AnimationTimer() {
             private long lastNow = -1;   // time of the previous frame, -1 = no frame yet
 
@@ -145,18 +134,14 @@ public class App extends Application {
             }
         }.start();
 
-        // ---- show the window ----
+        // show the window
         stage.setTitle("Dungeon RPG");
         stage.setScene(scene);
-        stage.setResizable(false);   // the map is a fixed size, so the window is too
+        stage.setResizable(false);
         stage.show();
     }
 
-    /**
-     * Turns a key into a direction: arrow keys or WASD. Any other key gives null.
-     * Note: S and A are checked as attack keys first in setOnKeyPressed, so they
-     * no longer reach this method when pressed - only the arrow keys move down and left.
-     */
+    /** Turns a key into a direction: arrow keys or WASD. Any other key gives null. */
     private Direction toDirection(KeyCode code) {
         return switch (code) {
             case UP, W -> Direction.UP;

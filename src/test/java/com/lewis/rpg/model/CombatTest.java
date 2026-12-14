@@ -29,7 +29,7 @@ class CombatTest {
         return state.getEnemies().get(0);
     }
 
-    // ---------------------------------------------------------------- hitboxes
+    // hitboxes
 
     @Test
     void overlappingHitboxesIntersect() {
@@ -48,7 +48,7 @@ class CombatTest {
         }
     }
 
-    // ---------------------------------------------------------------- sword
+    // sword
 
     @Test
     void swingHitsRatInFront() {
@@ -103,7 +103,7 @@ class CombatTest {
         assertEquals(rat.getGoldDrop(), state.getPlayer().getGold());
     }
 
-    // ---------------------------------------------------------------- bow
+    // bow
 
     @Test
     void arrowHitsRatAtRange() {
@@ -134,7 +134,7 @@ class CombatTest {
         assertEquals(1, state.getArrows().size());
     }
 
-    // ---------------------------------------------------------------- the rat
+    // the rat
 
     @Test
     void playerCannotWalkIntoRat() {
@@ -183,15 +183,15 @@ class CombatTest {
     }
 
     @Test
-    void invincibilityStopsTwoBitesAtOnce() {
+    void twoRatsCanBothBiteAtOnce() {
         GameState state = level("#####", "#rPr#", "#####");   // a rat on each side bites at the same moment
         Player player = state.getPlayer();
         runFor(state, 0.7);
         int damage = player.getMaxHp() - player.getHp();
-        assertTrue(damage >= 1 && damage <= 3, "damage was " + damage);
+        assertTrue(damage >= 2 && damage <= 6, "damage was " + damage);   // two bites of 1-3
     }
 
-    // ---------------------------------------------------------------- the orc
+    // the orc
 
     @Test
     void capitalOInALevelMakesAnOrc() {
@@ -226,7 +226,7 @@ class CombatTest {
         assertTrue(state.getMessage().startsWith("The Orc smashes you"), state.getMessage());
     }
 
-    // ---------------------------------------------------------------- the knight boss
+    // the knight boss
 
     @Test
     void capitalBInALevelMakesTheKnight() {
@@ -259,37 +259,13 @@ class CombatTest {
     }
 
     @Test
-    void knightBlocksHitsUntilHeAttacks() {
-        // the knight is 3 squares away, so he marches (CHASE) before he can attack
+    void knightCanBeHitAtAnyTime() {
         GameState state = level("#######", "#P..B.#", "#######");
         Enemy knight = onlyEnemy(state);
-        runFor(state, 0.1);
-        assertEquals(Enemy.State.CHASE, knight.getState());
-        assertTrue(knight.isGuarding());
         state.setAim(4.5, 1.5);
         state.shootArrow();
-        runFor(state, 0.3);                          // the arrow reaches him...
-        assertEquals(knight.getMaxHp(), knight.getHp());   // ...and is blocked
-        assertTrue(state.getMessage().contains("blocks"), state.getMessage());
-    }
-
-    @Test
-    void knightCanBeHitWhileAttacking() {
-        GameState state = level("#####", "#PB.#", "#####");
-        Enemy knight = onlyEnemy(state);
-        runFor(state, 0.1);                          // next to you: he raises his sword
-        assertEquals(Enemy.State.WINDUP, knight.getState());
-        assertFalse(knight.isGuarding());
-        state.setAim(2.5, 1.5);
-        state.swing();
-        runFor(state, 0.05);
-        assertTrue(knight.getHp() < knight.getMaxHp());   // guard open: the hit lands
-    }
-
-    @Test
-    void otherEnemiesNeverGuard() {
-        assertFalse(Enemy.rat(1, 1).isGuarding());
-        assertFalse(Enemy.orc(1, 1).isGuarding());
+        runFor(state, 0.3);                          // the arrow reaches him while he marches
+        assertTrue(knight.getHp() < knight.getMaxHp());
     }
 
     @Test

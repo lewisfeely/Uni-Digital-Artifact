@@ -14,18 +14,18 @@ import java.util.List;
  * damage numbers) are not here - they stay in GameState.
  */
 public class Level {
-    // ---- the floor itself, built once by LevelLoader ----
+    // the floor itself, built once by LevelLoader
     private final GameMap map;
     private final List<DartTrap> traps;
     private final List<Enemy> enemies;              // dead enemies are removed from this list
     private final List<Dart> darts = new ArrayList<>();   // darts currently flying on this floor
     private final List<RatNest> nests = new ArrayList<>(); // rat nests on this floor (LevelLoader fills it)
 
-    // ---- where the player comes back after collapsing on this floor ----
+    // where the player comes back after collapsing on this floor
     private int checkpointRow;
     private int checkpointCol;
 
-    // ---- true if the level file had a 'P' (false = the start square is the stairs) ----
+    // true if the level file had a 'P' (false = the start square is the stairs)
     private final boolean hasPlayerStart;
 
     /**
@@ -59,7 +59,7 @@ public class Level {
         checkpointCol = col;
     }
 
-    // ------------------------------------------------------------------ getters
+    // getters
 
     public GameMap getMap() {
         return map;

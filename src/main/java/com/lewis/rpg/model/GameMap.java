@@ -22,44 +22,29 @@ public class GameMap {
         this.tiles = tiles;
     }
 
-    // ---- size of the map ----
-
-    /** Number of rows = how many inner arrays the outer array holds. */
     public int getRows() {
         return tiles.length;
     }
 
-    /** Number of columns = the length of one row (every row is the same length). */
     public int getCols() {
         return tiles[0].length;
     }
 
-    // ---- reading and changing single squares ----
-
-    /** The tile number at one square. */
     public int getTile(int row, int col) {
         return tiles[row][col];
     }
 
-    /** Changes one square, e.g. a chest becoming floor once opened. */
     public void setTile(int row, int col, int tile) {
         tiles[row][col] = tile;
     }
 
-    /**
-     * True if (row, col) is inside the array. Checking this first stops the game reading
-     * outside the array, which would crash with an ArrayIndexOutOfBoundsException.
-     */
     public boolean isInBounds(int row, int col) {
         return row >= 0 && row < getRows() && col >= 0 && col < getCols();
     }
 
-    // ---- rules about what can pass through a square ----
-
-    /** True if an entity is allowed to stand on this cell. Walls, locked doors and dart shooters block. */
     public boolean isWalkable(int row, int col) {
         if (!isInBounds(row, col)) {
-            return false;   // the edge of the map counts as a wall
+            return false;
         }
         int tile = tiles[row][col];
         return !Tile.isWall(tile) && tile != Tile.DOOR && tile != Tile.DART_TRAP && tile != Tile.MERCHANT
@@ -76,13 +61,6 @@ public class GameMap {
                 || tile == Tile.RAT_NEST;
     }
 
-    // ---- searching the whole map ----
-
-    /**
-     * Counts how many cells contain the given tile type.
-     * A nested loop visits every square: the outer loop goes down the rows,
-     * the inner loop goes across each row.
-     */
     public int countTiles(int tileType) {
         int count = 0;
         for (int row = 0; row < getRows(); row++) {
@@ -95,11 +73,6 @@ public class GameMap {
         return count;
     }
 
-    /**
-     * Finds the first square holding this tile type, searching row by row from the top left.
-     * Used to find the stairs the player arrives on when changing level.
-     * @return {row, col} of the first match, or null if the map has none
-     */
     public int[] findTile(int tileType) {
         for (int row = 0; row < getRows(); row++) {
             for (int col = 0; col < getCols(); col++) {

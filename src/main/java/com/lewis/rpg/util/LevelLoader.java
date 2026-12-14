@@ -18,34 +18,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Builds a level from a text file in src/main/resources/levels.
- *
- *   #  wall
- *   .  floor
- *   C  chest
- *   D  locked door (needs a key)
- *   K  key
- *   T  wall with a torch (only shows on walls that have floor directly below)
- *   r  rat (lowercase, so it can't be confused with the checkpoint R)
- *   R  checkpoint (looks like floor; you respawn here after collapsing)
- *   > < ^ v  dart shooter in a wall, pointing the way it fires
- *   P  player start (becomes floor)
- *
- * Every line must be the same length.
- */
 public final class LevelLoader {
     /** Seconds between dart shots. */
     private static final double DEFAULT_FIRE_INTERVAL = 2.0;
 
-    /** Private constructor: this class only has static methods, so it is never created. */
     private LevelLoader() {
     }
 
-    /**
-     * Loads every level file into a Level[] array and starts the player on level 1.
-     * @param resourcePaths the level files in order, e.g. {"/levels/level1.txt", "/levels/level2.txt"}
-     */
     public static GameState loadGame(String[] resourcePaths) {
         if (resourcePaths.length == 0) {
             throw new IllegalArgumentException("No level files given");
@@ -61,14 +40,6 @@ public final class LevelLoader {
         return new GameState(levels, player);
     }
 
-    /**
-     * Reads one level file and builds a one-level game from it (handy for testing a single level).
-     * Resources are packaged with the game, so this works the same in IntelliJ and in a .jar.
-     */
-    public static GameState loadFromResource(String resourcePath) {
-        return parse(readLines(resourcePath));
-    }
-
     /** Reads a level file from src/main/resources into a list of lines (blank lines skipped). */
     private static List<String> readLines(String resourcePath) {
         // open the file; getResourceAsStream gives null if it doesn't exist
@@ -78,8 +49,7 @@ public final class LevelLoader {
         }
         // try-with-resources: the reader is closed automatically, even if something goes wrong
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            // read line by line until readLine() returns null (the end of the file),
-            // skipping blank lines such as a trailing empty line
+
             List<String> lines = new ArrayList<>();
             String line;
             while ((line = reader.readLine()) != null) {
@@ -93,10 +63,7 @@ public final class LevelLoader {
         }
     }
 
-    /**
-     * Builds a one-level game from some lines. Public so tests can build tiny levels
-     * from a few strings without needing a file. The level must have a 'P'.
-     */
+
     public static GameState parse(List<String> lines) {
         Level level = parseLevel(lines);
         if (!level.hasPlayerStart()) {
@@ -106,16 +73,13 @@ public final class LevelLoader {
                 new Player("Hero", level.getCheckpointRow(), level.getCheckpointCol()));
     }
 
-    /**
-     * Turns the lines of a level into a Level. A level without a 'P' is allowed if it has stairs:
-     * its start square (first checkpoint) is then the stairs you arrive on.
-     */
+
     public static Level parseLevel(List<String> lines) {
         if (lines.isEmpty()) {
             throw new IllegalArgumentException("Level file is empty");
         }
 
-        // ---- set up: the array's size comes from the file (rows = lines, columns = line length) ----
+        // set up: the array's size comes from the file (rows = lines, columns = line length)
         int rows = lines.size();
         int cols = lines.get(0).length();
         int[][] tiles = new int[rows][cols];
@@ -127,7 +91,7 @@ public final class LevelLoader {
         List<RatNest> nests = new ArrayList<>();
         List<Enemy> enemies = new ArrayList<>();
 
-        // ---- nested loop: go down the lines, then across each character of a line ----
+        // nested loop: go down the lines, then across each character of a line
         for (int row = 0; row < rows; row++) {
             String text = lines.get(row);
             if (text.length() != cols) {
@@ -155,8 +119,7 @@ public final class LevelLoader {
                         enemies.add(Enemy.orc(row, col));
                     }
                     case '-' -> {
-                        // stairs back to the previous level - the spot you arrive on, so it's the
-                        // preferred start square for a level with no P
+
                         tiles[row][col] = Tile.STAIRS_DOWN;
                         stairsRow = row;
                         stairsCol = col;
@@ -198,7 +161,7 @@ public final class LevelLoader {
             }
         }
 
-        // ---- every level needs a start point: the P, or failing that the stairs ----
+        // every level needs a start point: the P, or failing that the stairs
         boolean hasPlayerStart = startRow != -1;
         if (!hasPlayerStart) {
             if (stairsRow == -1) {
@@ -207,7 +170,7 @@ public final class LevelLoader {
             startRow = stairsRow;
             startCol = stairsCol;
         }
-        // ---- wrap the floor's own things up into a Level ----
+        // wrap the floor's own things up into a Level
         Level level = new Level(new GameMap(tiles), traps, enemies, startRow, startCol, hasPlayerStart);
         level.getNests().addAll(nests);
         return level;

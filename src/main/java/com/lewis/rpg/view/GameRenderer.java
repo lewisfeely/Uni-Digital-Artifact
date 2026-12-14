@@ -8,7 +8,6 @@ import com.lewis.rpg.model.Direction;
 import com.lewis.rpg.model.Enemy;
 import com.lewis.rpg.model.GameMap;
 import com.lewis.rpg.model.GameState;
-import com.lewis.rpg.model.Hitbox;
 import com.lewis.rpg.model.MeleeSwing;
 import com.lewis.rpg.model.Player;
 import com.lewis.rpg.model.RatNest;
@@ -17,15 +16,11 @@ import com.lewis.rpg.model.Tile;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.RadialGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
-import java.util.ArrayList;
+import java.io.InputStream;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,11 +36,11 @@ import java.util.Map;
  * then chests, traps, rats, the player, attacks, and finally the bar at the bottom.
  */
 public class GameRenderer {
-    // ---- screen layout ----
+    // screen layout
     public static final int TILE_SIZE = 32;    // pixels per square
     public static final int HUD_HEIGHT = 60;   // pixels for the bar under the map
 
-    // ---- player animation settings ----
+    // player animation settings
     /** Frames in each row of player.png (frames are square, laid out left to right). */
     private static final int WALK_FRAMES = 3;
     /** Same idea as the FPS setting in Piskel's preview. */
@@ -53,17 +48,14 @@ public class GameRenderer {
     /** How long each frame is shown, in nanoseconds (1 second = 1,000,000,000 ns). */
     private static final long FRAME_TIME_NANOS = (long) (1_000_000_000 / ANIMATION_FPS);
 
-    // ---- combat art ----
+    // combat art
     // rat.png frames (drawn facing right): 0-1 scurry, 2 winding up, 3 bite
     private final Image ratSheet = loadImage("rat.png");
     private final Image arrowImage = loadImage("arrow.png");   // drawn pointing right
     private final Image swingImage = loadImage("swing.png");   // arc drawn bulging to the right
     private static final long RAT_STEP_NANOS = 120_000_000L;   // swap scurry frames every 0.12 s
-    /** F3 toggles drawing every hitbox as an outline - handy for tuning combat. */
-    private boolean showHitboxes = false;
-    private boolean showDarkness = true;   // the torch light; L turns it off to look round a level while testing
 
-    // ---- tiles, items and the player (each image is loaded once, when the renderer is created) ----
+    // tiles, items and the player (each image is loaded once, when the renderer is created)
     private final Image floorImage = loadImage("floor.png");
     private final Image doorImage = loadImage("door.png");
     private final Image doorOpenImage = loadImage("door_open.png");
@@ -110,7 +102,7 @@ public class GameRenderer {
     private static final int KNIGHT_OFFSET_X = -6;
     private static final int KNIGHT_OFFSET_Y = -23;
 
-    // ---- dungeon walls ----
+    // dungeon walls
     private final Image wallFaceImage = loadImage("wall_face.png");
     private final Image wallFaceCrackedImage = loadImage("wall_face_cracked.png");
     private final Image wallFaceMossyImage = loadImage("wall_face_mossy.png");
@@ -121,7 +113,7 @@ public class GameRenderer {
     private static final Color WALL_RIM = Color.rgb(70, 64, 80);          // lit edge where rock meets a room
     private static final Color WALL_SHADOW = Color.rgb(0, 0, 0, 0.27);    // see-through black (27% opaque)
 
-    // ---- chest animation ----
+    // chest animation
     // ChestAnimation.png frames: 0 closed, 1 lid lifting, 2 open, 3 open with sparkles
     private final Image chestSheet = loadImage("ChestAnimation.png");
     private static final int CHEST_FRAMES = 4;
@@ -149,21 +141,11 @@ public class GameRenderer {
 
     /** Loads an image from src/main/resources/images, with a clear error if it's missing. */
     private Image loadImage(String fileName) {
-        var stream = getClass().getResourceAsStream("/images/" + fileName);
+        InputStream stream = getClass().getResourceAsStream("/images/" + fileName);
         if (stream == null) {
             throw new IllegalStateException("Missing image: src/main/resources/images/" + fileName);
         }
         return new Image(stream);
-    }
-
-    /** Switches the H debug view on or off (! flips true to false and back). */
-    public void toggleHitboxes() {
-        showHitboxes = !showHitboxes;
-    }
-
-    /** Switches the darkness on or off (L key) - handy for checking a level while testing. */
-    public void toggleDarkness() {
-        showDarkness = !showDarkness;
     }
 
     /**
@@ -175,7 +157,7 @@ public class GameRenderer {
         double width = gc.getCanvas().getWidth();
         double height = gc.getCanvas().getHeight();
 
-        // ---- clear the whole canvas to black ----
+        // clear the whole canvas to black
         gc.setImageSmoothing(false);   // keep pixel art crisp
         gc.setFill(Color.BLACK);
         gc.fillRect(0, 0, width, height);
@@ -184,10 +166,9 @@ public class GameRenderer {
         double deltaSeconds = lastRenderTime < 0 ? 0 : (now - lastRenderTime) / 1_000_000_000.0;
         lastRenderTime = now;
 
-        // ---- draw back to front: anything drawn later appears on top ----
+        // draw back to front: anything drawn later appears on top
         drawMap(gc, map, now);
         drawChests(gc, state, deltaSeconds, now);
-        drawTorchGlow(gc, map, now);
         drawTraps(gc, state);
         drawNests(gc, state);
         drawEnemies(gc, state, now);
@@ -195,24 +176,15 @@ public class GameRenderer {
         drawSwing(gc, state);
         drawDarts(gc, state);
         drawArrows(gc, state);
-        // the darkness goes over the world but under the aim line, damage numbers and HUD,
-        // so anything outside the torch light is hidden but you can still aim and read the bar
-        if (showDarkness) {
-            drawDarkness(gc, state, width, map.getRows() * TILE_SIZE, now);
-        }
         drawAim(gc, state);
         drawPopups(gc, state);
-        if (showHitboxes) {
-            drawHitboxes(gc, state);
-        }
         drawHud(gc, state, map.getRows() * TILE_SIZE, width);
-        drawDeathScreen(gc, state, width, map.getRows() * TILE_SIZE);
         if (state.isShopOpen()) {
             drawShop(gc, state, width, map.getRows() * TILE_SIZE);   // on top of everything
         }
     }
 
-    // ------------------------------------------------------------------ combat drawing
+    // combat drawing
 
     /**
      * Draws every enemy (rats, orcs and the knight) with the right animation frame, facing the right way,
@@ -231,7 +203,7 @@ public class GameRenderer {
             double px = enemy.getX() * TILE_SIZE;
             double py = enemy.getY() * TILE_SIZE;
 
-            // ---- the sprite: each type has its own sheet ----
+            // the sprite: each type has its own sheet
             switch (enemy.getType()) {
                 case ORC -> drawOrc(gc, enemy, px, py, now);
                 case KNIGHT -> drawKnight(gc, enemy, px, py, now);
@@ -241,7 +213,7 @@ public class GameRenderer {
                 continue;   // a dying knight: no "!" or health bar
             }
 
-            // ---- shared by every enemy type ----
+            // shared by every enemy type
             // the bigger enemies reach above their square, so their "!" and health bar sit higher
             double topY = switch (enemy.getType()) {
                 case ORC -> py - 8;
@@ -277,17 +249,7 @@ public class GameRenderer {
             case BITE -> 3;
             default -> enemy.isMoving() ? (int) ((now / RAT_STEP_NANOS) % 2) : 0;
         };
-        // save() remembers the pen's settings so the flip can be undone by restore()
-        gc.save();
-        if (enemy.isFacingLeft()) {
-            // mirror the image: move to the right edge, then flip the x axis
-            gc.translate(px + TILE_SIZE, py);
-            gc.scale(-1, 1);
-        } else {
-            gc.translate(px, py);
-        }
-        gc.drawImage(ratSheet, frame * frameSize, 0, frameSize, frameSize, 0, 0, TILE_SIZE, TILE_SIZE);
-        gc.restore();
+        drawFrame(gc, ratSheet, frame, frameSize, frameSize, px, py, 0, 0, enemy.isFacingLeft());
     }
 
     /**
@@ -304,11 +266,7 @@ public class GameRenderer {
         Image sheet = walking ? knightWalkImage : knightAttackImage;
         int frame;
         if (walking) {
-            // one square = one footstep = 2 frames, so each frame lasts half his step interval.
-            // Timing it from his speed keeps his feet in step with how fast he moves,
-            // even if you change his stepInterval in Enemy.knight()
-            long frameNanos = (long) (enemy.getStepInterval() / 2 * 1_000_000_000L);
-            frame = (int) ((now / frameNanos) % 4);   // 0, 1, 2, 3, 0, 1...
+            frame = walkFrame(enemy, now);
         } else {
             frame = switch (enemy.getState()) {
                 // the warning: first half sword raised, second half it tips forward ready to come over
@@ -323,16 +281,8 @@ public class GameRenderer {
         //   so flip when he walks right
         // - attacking: the sword swings to the RIGHT of the picture, so flip when he faces left
         boolean flip = walking ? !enemy.isFacingLeft() : enemy.isFacingLeft();
-        gc.save();
-        if (flip) {
-            gc.translate(px + TILE_SIZE, py);
-            gc.scale(-1, 1);
-        } else {
-            gc.translate(px, py);
-        }
-        gc.drawImage(sheet, frame * KNIGHT_FRAME_SIZE, 0, KNIGHT_FRAME_SIZE, KNIGHT_FRAME_SIZE,
-                KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, KNIGHT_FRAME_SIZE, KNIGHT_FRAME_SIZE);
-        gc.restore();
+        drawFrame(gc, sheet, frame, KNIGHT_FRAME_SIZE, KNIGHT_FRAME_SIZE, px, py,
+                KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, flip);
     }
 
     /**
@@ -353,17 +303,10 @@ public class GameRenderer {
         double timeLeft = Enemy.KNIGHT_DEATH_TIME - t;
         double alpha = Math.max(0, Math.min(1, timeLeft / KNIGHT_FADE_TIME));   // 1 until the last 0.6 s
 
-        gc.save();
         gc.setGlobalAlpha(alpha);
-        if (enemy.isFacingLeft()) {
-            gc.translate(px + TILE_SIZE, py);
-            gc.scale(-1, 1);
-        } else {
-            gc.translate(px, py);
-        }
-        gc.drawImage(knightDeathImage, frame * KNIGHT_DEATH_FRAME_WIDTH, 0, KNIGHT_DEATH_FRAME_WIDTH, KNIGHT_FRAME_SIZE,
-                KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, KNIGHT_DEATH_FRAME_WIDTH, KNIGHT_FRAME_SIZE);
-        gc.restore();   // also puts the global alpha back to 1
+        drawFrame(gc, knightDeathImage, frame, KNIGHT_DEATH_FRAME_WIDTH, KNIGHT_FRAME_SIZE, px, py,
+                KNIGHT_OFFSET_X, KNIGHT_OFFSET_Y, enemy.isFacingLeft());
+        gc.setGlobalAlpha(1);
     }
 
     /**
@@ -387,20 +330,15 @@ public class GameRenderer {
      * Both sheets have 48x48 frames with the orc 8px in and 14px down.
      */
     private void drawOrc(GraphicsContext gc, Enemy enemy, double px, double py, long now) {
-        // ---- pick the sheet: walking while he chases you, the hammer swing the rest of the time ----
+        // pick the sheet: walking while he chases you, the hammer swing the rest of the time
         // (the whole of CHASE, not just while sliding, so he keeps waddling between steps)
         boolean walking = enemy.getState() == Enemy.State.CHASE;
         Image sheet = walking ? orcWalkImage : orcHammerSwingImage;
 
-        // ---- pick the frame from that sheet ----
+        // pick the frame from that sheet
         int frame;
         if (walking) {
-            // one square = one footstep = 2 frames, so each frame lasts half his step interval
-            // (the same as the knight), keeping his feet in step with how fast he moves.
-            // now is in nanoseconds; dividing by the frame time counts up 0, 1, 2, 3, 4...
-            // and % 4 wraps it round to 0, 1, 2, 3, 0, 1...
-            long frameNanos = (long) (enemy.getStepInterval() / 2 * 1_000_000_000L);
-            frame = (int) ((now / frameNanos) % 4);
+            frame = walkFrame(enemy, now);
         } else {
             frame = switch (enemy.getState()) {
                 // the timer counts down, so "more than half left" = the first half of the warning
@@ -410,192 +348,39 @@ public class GameRenderer {
                 default -> 0;                         // standing still (IDLE): your original drawing
             };
         }
+        // the art smashes to the left of the picture, so flip it when he faces right;
+        // frames are 48x48 with the orc 8px in and 14px down, so step back by that much
+        drawFrame(gc, sheet, frame, ORC_FRAME_SIZE, ORC_FRAME_SIZE, px, py, -8, -14, !enemy.isFacingLeft());
+    }
+
+    /**
+     * The walk frame (0-3) for an orc or knight. One square = one footstep = 2 frames, so each
+     * frame lasts half the enemy's step interval, keeping its feet in step with how fast it moves.
+     * now is in nanoseconds; dividing by the frame time counts up, and % 4 wraps it to 0, 1, 2, 3.
+     */
+    private int walkFrame(Enemy enemy, long now) {
+        long frameNanos = (long) (enemy.getStepInterval() / 2 * 1_000_000_000L);
+        return (int) ((now / frameNanos) % 4);
+    }
+
+    /**
+     * Draws frame number `frame` of a sheet whose frames sit side by side in one row, at its real
+     * size, on the square whose top-left corner is (px, py). offsetX/offsetY move a sprite bigger
+     * than a square so its feet land on it. flip mirrors it left-to-right: move to the square's
+     * right edge, then flip the x axis (save/restore undoes the flip afterwards).
+     */
+    private void drawFrame(GraphicsContext gc, Image sheet, int frame, int frameWidth, int frameHeight,
+                           double px, double py, double offsetX, double offsetY, boolean flip) {
         gc.save();
-        // the art smashes to the left of the picture, so flip it when he faces right
-        if (!enemy.isFacingLeft()) {
+        if (flip) {
             gc.translate(px + TILE_SIZE, py);
             gc.scale(-1, 1);
         } else {
             gc.translate(px, py);
         }
-        // frames are 48x48 with the orc 8px in and 14px down, so step back by that much
-        gc.drawImage(sheet, frame * ORC_FRAME_SIZE, 0, ORC_FRAME_SIZE, ORC_FRAME_SIZE,
-                -8, -14, ORC_FRAME_SIZE, ORC_FRAME_SIZE);
+        gc.drawImage(sheet, frame * frameWidth, 0, frameWidth, frameHeight,
+                offsetX, offsetY, frameWidth, frameHeight);
         gc.restore();
-    }
-
-    // ------------------------------------------------------------------ the player's death
-
-    /** Seconds the player takes to topple over at the start of the death. */
-    private static final double PLAYER_FALL_TIME = 0.7;
-    /** When the screen starts fading to black, in seconds after the player collapses. */
-    private static final double DEATH_FADE_START = 1.0;
-
-    /**
-     * The player topples over: their standing frame turns 90 degrees about their feet, speeding up
-     * as it goes (progress squared), like something falling. They fall away from the way they face.
-     */
-    private void drawPlayerFall(GraphicsContext gc, GameState state, double drawX, double drawY) {
-        double seconds = state.getDeathProgress() * GameState.PLAYER_DEATH_TIME;
-        double fall = Math.min(1, seconds / PLAYER_FALL_TIME);   // 0 -> 1 over the fall
-        double side = state.getPlayer().getFacing() == Direction.RIGHT ? -1 : 1;
-        gc.save();
-        gc.translate(drawX + TILE_SIZE / 2.0, drawY + TILE_SIZE);   // pivot: the middle of their feet
-        gc.rotate(side * 90 * fall * fall);
-        gc.drawImage(playerSheet, 0, 0, PLAYER_FRAME_SIZE, PLAYER_FRAME_SIZE,
-                -TILE_SIZE / 2.0, -TILE_SIZE, TILE_SIZE, TILE_SIZE);
-        gc.restore();
-    }
-
-    /**
-     * Fades the map to black with "You collapsed..." while the player is dying,
-     * and fades back in after the respawn. Drawn after the HUD so it covers the map only.
-     */
-    private void drawDeathScreen(GraphicsContext gc, GameState state, double width, double mapHeight) {
-        double darkness;
-        if (state.isPlayerDying()) {
-            double seconds = state.getDeathProgress() * GameState.PLAYER_DEATH_TIME;
-            // 0 until DEATH_FADE_START, then up to 1 by the end of the death
-            darkness = Math.max(0, Math.min(1,
-                    (seconds - DEATH_FADE_START) / (GameState.PLAYER_DEATH_TIME - DEATH_FADE_START - 0.3)));
-        } else {
-            darkness = state.getRespawnFade();
-        }
-        if (darkness <= 0) {
-            return;
-        }
-        gc.save();
-        gc.setGlobalAlpha(darkness);
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, mapHeight);
-        if (state.isPlayerDying()) {
-            gc.setFill(Color.rgb(200, 50, 40));
-            gc.setFont(Font.font(36));
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.fillText("You collapsed...", width / 2, mapHeight / 2);
-        }
-        gc.restore();   // puts alpha, font and alignment back
-    }
-
-    // ------------------------------------------------------------------ the torch light
-
-    /** Size of one cell of the light map, in pixels: 4 x 4 cells per square, fine enough to look smooth. */
-    private static final int LIGHT_CELL = 8;
-    /** How far each wall torch lights the floor around it, in squares. */
-    private static final double WALL_TORCH_LIGHT_RADIUS = 3.0;
-    /** Wall torches are a little dimmer than the player's own torch: their brightest spot is 10% dark. */
-    private static final double WALL_TORCH_MIN_DARKNESS = 0.10;
-    /** 33 ready-made shades of black, from see-through (0) to solid (32), so no new Color is made per cell. */
-    private static final Color[] DARK_SHADES = new Color[33];
-    static {
-        for (int i = 0; i < DARK_SHADES.length; i++) {
-            DARK_SHADES[i] = Color.rgb(0, 0, 0, i / 32.0);
-        }
-    }
-
-    /** Where the lit wall torches are on the current map, worked out once per map (see findWallTorches). */
-    private List<int[]> wallTorches = new ArrayList<>();
-    private GameMap wallTorchesMap = null;   // which map that list belongs to
-
-    /**
-     * Covers the map in darkness, lit by the player's torch AND the torches on the walls.
-     *
-     * One gradient can only cut one hole, so this uses a "light map" instead: the map is split into
-     * small cells (LIGHT_CELL pixels), and for each cell we ask every light "how dark would I be
-     * if you were the only light?" and keep the lightest answer. Then each cell is filled with
-     * black at that darkness. Wherever two lights overlap, the brighter one wins.
-     */
-    private void drawDarkness(GraphicsContext gc, GameState state, double width, double mapHeight, long now) {
-        GameMap map = state.getMap();
-        Player player = state.getPlayer();
-
-        // ---- collect the lights: {centre x, centre y, radius, darkest it ever gets} all in pixels ----
-        List<double[]> lights = new ArrayList<>();
-
-        // the player's torch: centred on their square, gliding with them, gently flickering
-        // (two sine waves at different speeds look less mechanical than one)
-        double flicker = Math.sin(now / 90_000_000.0) * 0.08 + Math.sin(now / 37_000_000.0) * 0.04;
-        double px = (player.getX() + 0.5) * TILE_SIZE;
-        double py = (player.getY() + 0.5) * TILE_SIZE;
-        double playerRadius = (state.getLightRadius() + flicker) * TILE_SIZE;
-        lights.add(new double[] {px, py, playerRadius, 0.0});
-
-        // the wall torches: light pools on the floor just below each one, each flickering on its own
-        for (int[] torch : findWallTorches(map)) {
-            int row = torch[0];
-            int col = torch[1];
-            double torchFlicker = 0.1 * Math.sin(now / 90_000_000.0 + col * 1.7);   // + col: out of step
-            lights.add(new double[] {
-                    (col + 0.5) * TILE_SIZE,                 // middle of the torch's column
-                    (row + 1.25) * TILE_SIZE,                // a little way onto the floor below it
-                    (WALL_TORCH_LIGHT_RADIUS + torchFlicker) * TILE_SIZE,
-                    WALL_TORCH_MIN_DARKNESS});
-        }
-
-        // a warm, firelit tint around the player (the wall torches already have their own orange glow)
-        gc.setFill(new RadialGradient(0, 0, px, py, playerRadius * 0.8, false, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.rgb(255, 150, 60, 0.10)),
-                new Stop(1, Color.rgb(255, 150, 60, 0))));
-        gc.fillOval(px - playerRadius, py - playerRadius, playerRadius * 2, playerRadius * 2);
-
-        // ---- the light map: a nested loop over every cell ----
-        for (double y = 0; y < mapHeight; y += LIGHT_CELL) {
-            for (double x = 0; x < width; x += LIGHT_CELL) {
-                double cellX = x + LIGHT_CELL / 2.0;   // test the middle of the cell
-                double cellY = y + LIGHT_CELL / 2.0;
-
-                // start fully dark, then let each light make it lighter (Math.min keeps the lightest)
-                double darkness = 1.0;
-                for (double[] light : lights) {
-                    double distance = Math.hypot(cellX - light[0], cellY - light[1]);
-                    double fromThisLight = Math.max(light[3], falloff(distance / light[2]));
-                    darkness = Math.min(darkness, fromThisLight);
-                }
-
-                // pick the nearest ready-made shade and fill the cell (skip cells that are fully lit)
-                int shade = (int) Math.round(darkness * 32);
-                if (shade > 0) {
-                    gc.setFill(DARK_SHADES[shade]);
-                    gc.fillRect(x, y, LIGHT_CELL, LIGHT_CELL);
-                }
-            }
-        }
-    }
-
-    /**
-     * How dark a spot is, from how far it is from a light as a fraction of that light's radius:
-     * 0 = at the light, 1 = at its edge. Clear near the middle, then fading faster towards the edge,
-     * and fully black (1.0) at the edge and beyond - the same shape as the old single gradient.
-     */
-    private static double falloff(double fraction) {
-        if (fraction >= 1) {
-            return 1.0;                                            // outside the light: black
-        } else if (fraction > 0.75) {
-            return 0.6 + (fraction - 0.75) / 0.25 * 0.4;           // 0.6 -> 1.0: the dark rim
-        } else if (fraction > 0.45) {
-            return 0.12 + (fraction - 0.45) / 0.30 * 0.48;         // 0.12 -> 0.6: getting dim
-        }
-        return fraction / 0.45 * 0.12;                             // 0 -> 0.12: almost fully lit
-    }
-
-    /**
-     * Every torch that is actually lit: a WALL_TORCH tile with open floor directly below it
-     * (the same rule drawTorchGlow uses). Searching the whole map takes a nested loop, so the
-     * answer is remembered and only worked out again when the map changes (a new level).
-     */
-    private List<int[]> findWallTorches(GameMap map) {
-        if (map != wallTorchesMap) {
-            wallTorches = new ArrayList<>();
-            for (int row = 0; row < map.getRows(); row++) {
-                for (int col = 0; col < map.getCols(); col++) {
-                    if (map.getTile(row, col) == Tile.WALL_TORCH && isOpen(map, row + 1, col)) {
-                        wallTorches.add(new int[] {row, col});
-                    }
-                }
-            }
-            wallTorchesMap = map;
-        }
-        return wallTorches;
     }
 
     /** Draws the sword arc, fading out over the swing's 0.15 seconds. */
@@ -654,34 +439,6 @@ public class GameRenderer {
         }
         gc.setGlobalAlpha(1.0);
         gc.setTextAlign(TextAlignment.LEFT);
-    }
-
-    /** Debug view (F3): hurtboxes in green, attack hitboxes in red. */
-    private void drawHitboxes(GraphicsContext gc, GameState state) {
-        gc.setLineWidth(1.0);
-        gc.setStroke(Color.rgb(80, 255, 120));
-        outline(gc, state.getPlayer().getHurtbox());
-        for (Enemy enemy : state.getEnemies()) {
-            outline(gc, enemy.getHurtbox());
-        }
-        gc.setStroke(Color.rgb(255, 60, 60));
-        if (state.getSwing() != null) {
-            outline(gc, state.getSwing().getHitbox());
-        }
-        for (Enemy enemy : state.getEnemies()) {
-            if (enemy.isBiting()) {
-                outline(gc, enemy.getBiteHitbox());
-            }
-        }
-        for (Arrow arrow : state.getArrows()) {
-            gc.strokeRect(arrow.getX() * TILE_SIZE - 2, arrow.getY() * TILE_SIZE - 2, 4, 4);
-        }
-    }
-
-    /** Draws the edge of a hitbox, converting its squares into pixels. */
-    private void outline(GraphicsContext gc, Hitbox box) {
-        gc.strokeRect(box.getX() * TILE_SIZE, box.getY() * TILE_SIZE,
-                box.getWidth() * TILE_SIZE, box.getHeight() * TILE_SIZE);
     }
 
     /** Draws a square image that faces right, centred on (centreX, centreY) and turned by angle degrees. */
@@ -769,14 +526,17 @@ public class GameRenderer {
 
     /** Picks plain, cracked or mossy bricks. The same square always gets the same choice. */
     private Image wallFaceFor(int row, int col) {
-        // mix the row and column into one number (a "hash"), then keep 0-9 of it with floorMod.
+        // turn the square's position into a number from 0 to 9 (% 10 keeps the last digit).
         // No randomness, so a wall never changes look between frames:
         // 0-5 plain (60%), 6-7 cracked (20%), 8-9 mossy (20%)
-        int hash = Math.floorMod((row * 73856093) ^ (col * 19349663), 10);
-        if (hash < 6) {
+        int pick = (row * 7 + col * 3) % 10;
+        if (pick < 6) {
             return wallFaceImage;
+        } else if (pick < 8) {
+            return wallFaceCrackedImage;
+        } else {
+            return wallFaceMossyImage;
         }
-        return hash < 8 ? wallFaceCrackedImage : wallFaceMossyImage;
     }
 
     /** True if this square is open space (floor, chest, key...) rather than part of a wall. */
@@ -786,29 +546,6 @@ public class GameRenderer {
         }
         int tile = map.getTile(row, col);
         return !Tile.isWall(tile) && tile != Tile.DART_TRAP && tile != Tile.DOOR && tile != Tile.OPEN_DOOR;
-    }
-
-    /** A warm, flickering pool of light on the floor below each torch. */
-    private void drawTorchGlow(GraphicsContext gc, GameMap map, long now) {
-        double radius = TILE_SIZE * 3.5;
-        for (int row = 0; row < map.getRows(); row++) {
-            for (int col = 0; col < map.getCols(); col++) {
-                if (map.getTile(row, col) != Tile.WALL_TORCH || !isOpen(map, row + 1, col)) {
-                    continue;
-                }
-                // brightness gently wobbles between 0.17 and 0.23 using a sine wave over time;
-                // + col * 1.7 starts each torch at a different point in the wave
-                double flicker = 0.20 + 0.03 * Math.sin(now / 90_000_000.0 + col * 1.7);
-                // centre of the glow: the middle of the floor square just below the torch
-                double cx = col * TILE_SIZE + TILE_SIZE / 2.0;
-                double cy = (row + 1) * TILE_SIZE + 8;
-                // a radial gradient fades from warm orange in the middle to fully see-through at the edge
-                gc.setFill(new RadialGradient(0, 0, cx, cy, radius, false, CycleMethod.NO_CYCLE,
-                        new Stop(0, Color.rgb(255, 160, 70, flicker)),
-                        new Stop(1, Color.rgb(255, 160, 70, 0))));
-                gc.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
-            }
-        }
     }
 
     /**
@@ -863,10 +600,6 @@ public class GameRenderer {
         }
     }
 
-    /**
-     * Draws each rat nest. It sits on frame 0 (the dark cave mouth) until a rat is about to come
-     * out; during the last RatNest.WARNING_TIME seconds it plays the glow, frames 1 to 4.
-     */
     private void drawNests(GraphicsContext gc, GameState state) {
         int columns = (int) ratNestSheet.getWidth() / TILE_SIZE;   // 2 frames across the sheet
         for (RatNest nest : state.getNests()) {
@@ -902,11 +635,7 @@ public class GameRenderer {
             case LEFT -> 180;
             case UP -> 270;
         };
-        gc.save();
-        gc.translate(x + TILE_SIZE / 2.0, y + TILE_SIZE / 2.0);   // rotate around the image's centre
-        gc.rotate(angle);
-        gc.drawImage(image, -TILE_SIZE / 2.0, -TILE_SIZE / 2.0);
-        gc.restore();
+        drawRotatedAt(gc, image, x + TILE_SIZE / 2.0, y + TILE_SIZE / 2.0, angle);   // around the image's centre
     }
 
     /** Draws the player at their exact (sliding) position, with the walk cycle while moving. */
@@ -919,12 +648,11 @@ public class GameRenderer {
         // now / FRAME_TIME_NANOS counts up by 1 every frame-time; % WALK_FRAMES wraps it to 0, 1, 2, 3, 0, 1...
         int frame = player.isMoving() ? (int) ((now / FRAME_TIME_NANOS) % WALK_FRAMES) : 0;
 
-        // ---- find where that frame sits in the sheet ----
+        // find where that frame sits in the sheet
         int col;
         int row;
         if (playerSheetColumns >= WALK_FRAMES) {
-            // a whole walk cycle fits on one row: frames go across, and with 4 rows
-            // each row is a direction (down, left, right, up)
+            
             col = frame;
             row = playerSheetRows >= 4 ? rowFor(player.getFacing()) : 0;
         } else {
@@ -934,19 +662,7 @@ public class GameRenderer {
             row = frame / playerSheetColumns;   // whole-number division = how many rows down
         }
 
-        // ---- collapsed: play the fall instead of anything else ----
-        if (state.isPlayerDying()) {
-            drawPlayerFall(gc, state, drawX, drawY);
-            return;
-        }
-
-        // just been hit: blink by skipping every other tenth of a second
-        double hurt = state.getHurtFlashTime();
-        if (hurt > 0 && (int) (hurt * 10) % 2 == 0) {
-            return;
-        }
-
-        // ---- just shot an arrow: show the bow animation instead of walking ----
+        // just shot an arrow: show the bow animation instead of walking
         double bowTime = state.getBowAnimationTime();
         if (bowTime > 0) {
             // how far through the animation we are, from 0 (just fired) to almost 1 (finished)
@@ -955,17 +671,9 @@ public class GameRenderer {
             int step = Math.min((int) (progress * BOW_FRAME_ORDER.length), BOW_FRAME_ORDER.length - 1);
             int bowFrame = BOW_FRAME_ORDER[step];
 
-            gc.save();
-            if (state.isBowAimLeft()) {
-                // the art aims right, so mirror it for shots to the left (same trick as the rats)
-                gc.translate(drawX + TILE_SIZE, drawY);
-                gc.scale(-1, 1);
-            } else {
-                gc.translate(drawX, drawY);
-            }
-            gc.drawImage(bowSheet, bowFrame * PLAYER_FRAME_SIZE, 0, PLAYER_FRAME_SIZE, PLAYER_FRAME_SIZE,
-                    0, 0, TILE_SIZE, TILE_SIZE);
-            gc.restore();
+            // the art aims right, so mirror it for shots to the left
+            drawFrame(gc, bowSheet, bowFrame, PLAYER_FRAME_SIZE, PLAYER_FRAME_SIZE, drawX, drawY, 0, 0,
+                    state.isBowAimLeft());
             return;
         }
 
@@ -1014,27 +722,25 @@ public class GameRenderer {
         // weapons: bright when ready, grey with a countdown while cooling down
         drawWeaponStatus(gc, "[j] Sword Lv" + player.getSwordLevel(), state.getSwingCooldown(), 460, top + 24);
         drawWeaponStatus(gc, "[k] Bow Lv" + player.getBowLevel(), state.getArrowCooldown(), 640, top + 24);
-        gc.setFill(Color.rgb(120, 120, 130));
-        gc.fillText("H: hitboxes  L: light", width - 150, top + 24);
         // second line: whatever just happened ("You open a chest...")
         gc.setFill(Color.LIGHTGRAY);
         gc.fillText(state.getMessage(), 12, top + 48);
     }
 
     /** One weapon's label: bright blue when ready, grey with the seconds left while cooling down. */
-    // ------------------------------------------------------------------ the merchant's shop
+    // the merchant's shop
 
     /** The shop panel: a dark box in the middle of the map listing both upgrades. */
     private void drawShop(GraphicsContext gc, GameState state, double width, double mapHeight) {
         Player player = state.getPlayer();
 
-        // ---- dim the paused game behind the panel ----
+        // dim the paused game behind the panel
         gc.setGlobalAlpha(0.6);   // everything drawn now is 60% see-through
         gc.setFill(Color.BLACK);
         gc.fillRect(0, 0, width, mapHeight);
         gc.setGlobalAlpha(1.0);   // back to solid
 
-        // ---- the panel, centred on the map ----
+        // the panel, centred on the map
         double panelW = 460;
         double panelH = 230;
         double left = (width - panelW) / 2;
@@ -1048,7 +754,7 @@ public class GameRenderer {
         // the merchant himself, drawn twice the size in the corner
         gc.drawImage(merchantImage, left + panelW - 84, top + 14, 64, 64);
 
-        // ---- title and gold ----
+        // title and gold
         gc.setFont(Font.font(22));
         gc.setFill(Color.rgb(240, 200, 60));
         gc.fillText("The Merchant", left + 20, top + 38);
@@ -1056,7 +762,7 @@ public class GameRenderer {
         gc.setFill(Color.GOLD);
         gc.fillText("Your gold: " + player.getGold(), left + 20, top + 62);
 
-        // ---- one line per weapon ----
+        // one line per weapon
         drawShopLine(gc, "[1] Sword", player.getSwordLevel(), Shop.maxSwordLevel(),
                 GameState.SWING_MIN_DAMAGE, GameState.SWING_MAX_DAMAGE, Shop.SWORD_BONUS_PER_LEVEL,
                 Shop.nextCost(Shop.SWORD_COSTS, player.getSwordLevel()), player.getGold(), left + 20, top + 110);
@@ -1064,7 +770,7 @@ public class GameRenderer {
                 GameState.ARROW_MIN_DAMAGE, GameState.ARROW_MAX_DAMAGE, Shop.BOW_BONUS_PER_LEVEL,
                 Shop.nextCost(Shop.BOW_COSTS, player.getBowLevel()), player.getGold(), left + 20, top + 150);
 
-        // ---- how to use it ----
+        // how to use it
         gc.setFill(Color.rgb(150, 150, 165));
         gc.fillText("Press 1 or 2 to buy  -  Esc to leave", left + 20, top + panelH - 20);
     }

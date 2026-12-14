@@ -9,7 +9,7 @@ package com.lewis.rpg.model;
  * game grows, and give each one a symbol in LevelLoader.
  */
 public final class Tile {
-    // ---- tile types (the value stored in each cell of the map array) ----
+
     public static final int FLOOR = 0;      // empty floor - can be walked on
     public static final int WALL = 1;       // solid wall - blocks movement, darts and arrows
     public static final int CHEST = 2;      // gives gold when walked onto, then becomes FLOOR
@@ -29,10 +29,7 @@ public final class Tile {
         // constants only - never created
     }
 
-    /**
-     * True for every kind of plain wall (with or without a torch).
-     * Used so the rest of the code doesn't need to remember that a torch wall is still a wall.
-     */
+
     public static boolean isWall(int tile) {
         return tile == WALL || tile == WALL_TORCH;
     }

@@ -8,7 +8,7 @@ package com.lewis.rpg.model;
  * a hitbox for as long as it is active. A hit happens when the two rectangles overlap.
  */
 public class Hitbox {
-    // ---- position and size, all in squares ----
+    // position and size, all in squares
     private final double x;        // left edge
     private final double y;        // top edge
     private final double width;
@@ -37,23 +37,5 @@ public class Hitbox {
     /** True if the point (px, py) is inside this rectangle - used for arrow tips. */
     public boolean contains(double px, double py) {
         return px >= x && px <= x + width && py >= y && py <= y + height;
-    }
-
-    // ---- getters (used by the F3 debug view to draw outlines) ----
-
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
-    public double getWidth() {
-        return width;
-    }
-
-    public double getHeight() {
-        return height;
     }
 }

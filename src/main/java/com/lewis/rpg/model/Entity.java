@@ -12,16 +12,16 @@ package com.lewis.rpg.model;
  *    so movement looks smooth, and hitboxes use it so hits match what you see.
  */
 public abstract class Entity {
-    // ---- identity and health ----
+    // identity and health
     private final String name;
     private int hp;
     private final int maxHp;
 
-    // ---- grid position: which square it is on ----
+    // grid position: which square it is on
     private int row;
     private int col;
 
-    // ---- exact position: where it is drawn, gliding towards (col, row) ----
+    // exact position: where it is drawn, gliding towards (col, row)
     private double x;
     private double y;
 
@@ -36,36 +36,24 @@ public abstract class Entity {
         this.y = row;
     }
 
-    // ---- movement ----
-
-    /** Changes the square straight away; x/y then glide there in updateSlide. */
     public void moveTo(int newRow, int newCol) {
         this.row = newRow;
         this.col = newCol;
     }
 
-    /** Jumps straight to a square with no glide (used when respawning). */
     public void placeAt(int newRow, int newCol) {
         moveTo(newRow, newCol);
         this.x = newCol;
         this.y = newRow;
     }
 
-    /**
-     * Glides x/y towards the current square. Called every frame.
-     * maxStep is how far it may move this frame: speed (squares per second) x time.
-     */
     public void updateSlide(double deltaSeconds, double squaresPerSecond) {
         double maxStep = squaresPerSecond * deltaSeconds;
         x = moveTowards(x, col, maxStep);
         y = moveTowards(y, row, maxStep);
     }
 
-    /**
-     * Moves current towards target by at most maxStep, without overshooting.
-     * If the target is closer than one step, it lands exactly on it.
-     * Math.signum gives +1 or -1, the direction to move in.
-     */
+
     private static double moveTowards(double current, double target, double maxStep) {
         if (Math.abs(target - current) <= maxStep) {
             return target;
@@ -78,7 +66,7 @@ public abstract class Entity {
         return x != col || y != row;
     }
 
-    // ---- combat ----
+    // combat
 
     /**
      * The area that can be hit: a bit smaller than a whole square
@@ -103,7 +91,7 @@ public abstract class Entity {
         return hp > 0;
     }
 
-    // ---- getters ----
+    // getters
 
     public String getName() {
         return name;

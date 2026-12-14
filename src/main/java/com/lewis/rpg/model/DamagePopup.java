@@ -9,7 +9,7 @@ public class DamagePopup {
     /** Seconds the number stays on screen. */
     public static final double LIFETIME = 0.7;
 
-    // ---- state ----
+    // state
     private final double x;              // centre, in squares
     private double y;                    // moves up over time
     private final String text;           // e.g. "-3"
@@ -39,7 +39,7 @@ public class DamagePopup {
         return Math.max(0, timeLeft / LIFETIME);
     }
 
-    // ---- getters used for drawing ----
+    // getters used for drawing
 
     public double getX() {
         return x;

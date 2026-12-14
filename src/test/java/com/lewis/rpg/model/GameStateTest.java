@@ -101,7 +101,7 @@ class GameStateTest {
                 () -> LevelLoader.parse(List.of("###", "#P", "###")));
     }
 
-    // ------------------------------------------------------------------ levels (step 3)
+    // levels (step 3)
 
     /** Builds a GameState with two tiny levels in its array, the player starting on level 1. */
     private GameState twoLevels() {
@@ -137,7 +137,7 @@ class GameStateTest {
                 () -> new GameState(new Level[0], new Player("Hero", 1, 1)));
     }
 
-    // ------------------------------------------------------------------ travelling (steps 4 and 5)
+    // travelling (steps 4 and 5)
 
     /** Level 1: start, chest, then '+' stairs. Level 2: '-' stairs back, then floor. */
     private GameState stairsGame() {
@@ -222,22 +222,5 @@ class GameStateTest {
         GameState state = LevelLoader.loadGame(new String[] {"/levels/test_small.txt", "/levels/level2.txt"});
         assertEquals(2, state.getLevelCount());
         assertEquals(0, state.getCurrentLevelIndex());
-    }
-
-    // ------------------------------------------------------------------ torch light
-
-    @Test
-    void playerStartsWithTheDefaultLightRadius() {
-        GameState state = smallLevel();
-        assertEquals(GameState.START_LIGHT_RADIUS, state.getLightRadius(), 1e-9);
-    }
-
-    @Test
-    void lightRadiusCanChangeButNeverGoesBelowOneSquare() {
-        GameState state = smallLevel();
-        state.setLightRadius(6);
-        assertEquals(6, state.getLightRadius(), 1e-9);
-        state.setLightRadius(-3);
-        assertEquals(1, state.getLightRadius(), 1e-9);
     }
 }

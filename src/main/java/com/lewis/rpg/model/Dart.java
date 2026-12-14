@@ -9,7 +9,7 @@ public class Dart {
     /** Squares per second - faster than walking pace, so you can't outrun it. */
     public static final double SPEED = 8.0;
 
-    // ---- state ----
+    // state
     private double x;                    // centre of the dart, across, in squares
     private double y;                    // centre of the dart, down, in squares
     private final Direction direction;   // never changes once fired
@@ -30,7 +30,7 @@ public class Dart {
         y += direction.getRowChange() * SPEED * deltaSeconds;
     }
 
-    // ---- which square the dart is in (rounding down: 3.7 -> square 3) ----
+    // which square the dart is in (rounding down: 3.7 -> square 3)
 
     public int getRow() {
         return (int) Math.floor(y);
@@ -40,7 +40,7 @@ public class Dart {
         return (int) Math.floor(x);
     }
 
-    // ---- getters used for drawing ----
+    // getters used for drawing
 
     public double getX() {
         return x;
