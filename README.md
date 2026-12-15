@@ -1,14 +1,18 @@
 # Dungeon RPG
 
-A turn-based, tile-based dungeon crawler built in Java with JavaFX, as a 3-month
-project for practising core programming skills: arrays, loops, methods, classes,
-inheritance, interfaces, file handling and a SQLite database for save games.
+A real-time, tile-based dungeon crawler built in Java 21 with JavaFX, made as a
+3-month university project. You fight through three dungeon levels of rats, orcs
+and dart traps, buy weapon upgrades from a merchant, and face a knight boss.
+
+The project practises core programming skills: 2D arrays, loops, methods, classes,
+inheritance (an abstract `Entity` class), enums, file handling (levels are read from
+text files), a game loop and JUnit unit tests.
 
 ## Getting started (Mac)
 
 1. **Install IntelliJ IDEA Community Edition** (free): https://www.jetbrains.com/idea/download
 2. **Open this folder** in IntelliJ (File → Open → `Uni-Digital-Artifact`).
-   It detects `pom.xml` as a Maven project and downloads JavaFX, SQLite and JUnit.
+   It detects `pom.xml` as a Maven project and downloads JavaFX and JUnit.
    If it asks, click *Load Maven Project* / *Trust Project*.
 3. **Set the JDK to Java 21**: File → Project Structure → Project → SDK.
    If you don't have one, choose *Add SDK → Download JDK* → version 21, vendor
@@ -18,51 +22,99 @@ inheritance, interfaces, file handling and a SQLite database for save games.
    *Plugins → javafx → javafx:run*.
 5. **Run the tests**: right-click `src/test/java` → *Run 'All Tests'*.
 
-Move with the arrow keys or WASD. Walk onto chests to collect gold.
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Arrow keys / WASD | Move (hold to keep walking) |
+| Mouse | Aim |
+| J | Swing the sword towards the cursor |
+| K | Shoot an arrow at the cursor |
+| Walk into the merchant (`$`) | Open the shop |
+| 1 / 2 (in the shop) | Buy a sword / bow upgrade |
+| Esc (in the shop) | Leave the shop |
+
+## How the game works
+
+- **Moving:** the player steps one square at a time and glides smoothly between squares.
+- **Chests** give 10 gold. **Keys** open locked **doors**.
+- **Checkpoints** (`R`): step on one and that level remembers it. At 0 HP you go
+  straight back to the level's last checkpoint with full health.
+- **Stairs:** `+` goes on to the next level, `-` goes back. Each level keeps its
+  state when you leave it.
+- **Combat:** the sword hits everything in its arc once per swing (3-5 damage);
+  arrows fly to the cursor (2-3 damage). Each upgrade adds +5 to the sword or +3 to the bow.
+- **Enemies** wake up when you come near, chase you, flash a red `!` as a warning,
+  then attack. Each one runs a small state machine: IDLE → CHASE → WINDUP → BITE → COOLDOWN.
+
+| Enemy | HP | Damage | Gold |
+| --- | --- | --- | --- |
+| Rat (`r`) | 6 | 1-3 | 5 |
+| Orc (`O`) | 50 | 10-15 | 20 |
+| Knight boss (`B`) | 120 | 12-18 | 100 |
+
+- **Dart traps** (`> < ^ v`) are built into walls and fire a dart (12 damage) every
+  few seconds, glowing just before they fire.
+- **Rat nests** (`N`) release a rat every 3 seconds while you are within 15 squares,
+  with at most 3 of their rats alive at once.
+- **The merchant's shop** pauses the game. Sword upgrades cost 15 / 30 / 60 gold,
+  bow upgrades 20 / 40 / 80.
+- The knight plays a death animation when defeated.
+
+## Level files
+
+Levels live in `src/main/resources/levels/` as text files, one character per square.
+Every line must be the same length, and every level the same size as level 1
+(the window is sized from it). The level order is set in `LEVEL_FILES` in `App.java`.
+
+| Symbol | Meaning | Symbol | Meaning |
+| --- | --- | --- | --- |
+| `#` | Wall | `.` | Floor |
+| `P` | Player start | `R` | Checkpoint |
+| `C` | Chest (10 gold) | `K` | Key |
+| `D` | Locked door | `T` | Wall torch |
+| `+` | Stairs to the next level | `-` | Stairs back to the previous level |
+| `r` | Rat | `O` | Orc |
+| `B` | Knight boss | `N` | Rat nest |
+| `$` | Merchant | `> < ^ v` | Dart trap, firing that way |
+
+A level with no `P` starts the player on its stairs. An unknown symbol stops the
+game with a message giving its line and column.
 
 ## Project structure
 
 ```
 src/main/java/com/lewis/rpg/
-├── App.java            JavaFX window, key handling
-├── Launcher.java       Run this from IntelliJ
-├── model/              Game rules - no JavaFX code here
-│   ├── Tile.java         Tile numbers stored in the map array
-│   ├── Direction.java    UP / DOWN / LEFT / RIGHT
-│   ├── GameMap.java      The 2D int array + helper methods
-│   ├── Entity.java       Base class: name, hp, position
-│   ├── Player.java       Extends Entity
-│   └── GameState.java    Map + player + movement/chest rules
+├── Launcher.java         Run this from IntelliJ
+├── App.java              JavaFX window, keys, mouse and the game loop
+├── model/                Game rules - no JavaFX code here, so they can be unit tested
+│   ├── GameState.java      Every rule: movement, combat, levels, the shop, respawning
+│   ├── Level.java          One floor: its map, enemies, traps, nests and checkpoint
+│   ├── GameMap.java        The 2D int array of tiles + helper methods
+│   ├── Tile.java           Tile numbers stored in the map array
+│   ├── Direction.java      UP / DOWN / LEFT / RIGHT
+│   ├── Entity.java         Abstract base class: name, HP, position, gliding, hurtbox
+│   ├── Player.java         Extends Entity: gold, keys, weapon levels
+│   ├── Enemy.java          Extends Entity: rat / orc / knight stats and state machine
+│   ├── Combat.java         Random damage rolls
+│   ├── Hitbox.java         Rectangles for hit checks
+│   ├── MeleeSwing.java     The sword's hitbox while it swings
+│   ├── Arrow.java          An arrow in flight
+│   ├── DartTrap.java       A wall trap's firing timer
+│   ├── Dart.java           A dart in flight
+│   ├── RatNest.java        Spawns rats when the player is near
+│   ├── Shop.java           Upgrade prices and buying rules
+│   └── DamagePopup.java    Floating damage numbers
 ├── view/
-│   └── GameRenderer.java Draws the map, player and HUD on a Canvas
+│   └── GameRenderer.java   Loads the images and draws every frame on a Canvas
 └── util/
-    └── LevelLoader.java  Reads levels/*.txt into a 2D array
+    └── LevelLoader.java    Reads the level text files into Levels
 
-src/main/resources/levels/level1.txt   # = wall  . = floor  C = chest  P = start
-src/test/java/...                      JUnit tests for the game rules
+src/main/resources/images/   Sprite sheets and tiles (PNG)
+src/main/resources/levels/   level1.txt, level2.txt, level3.txt (+ test_small.txt)
+src/test/java/com/lewis/rpg/model/   JUnit tests: GameStateTest, CombatTest,
+                                     DartTrapTest, DeathTest, RatNestTest, ShopTest
 ```
 
-The key design rule: **`model` never imports JavaFX.** The view reads the game state
-and draws it. That keeps the rules testable and makes it easy to change how things look.
-
-## Roadmap
-
-**Month 1 – Core gameplay**
-- [x] Map as a 2D array, loaded from a text file
-- [x] Player movement and wall collision
-- [x] Chests and gold
-- [ ] `Enemy` class extending `Entity`, placed on the map (`E` in level files)
-- [ ] Turn-based combat (attack, defence, random damage with `Random`)
-- [ ] Inventory as an `ArrayList<Item>`; `Weapon` and `Potion` extend `Item`
-
-**Month 2 – Visuals and content**
-- [ ] Replace coloured squares with a tileset (kenney.nl, itch.io "16x16 dungeon")
-- [ ] Inventory and combat screens, title menu
-- [ ] Multiple levels with stairs between them
-- [ ] Levelling up and XP
-
-**Month 3 – Saving, AI and polish**
-- [ ] SQLite save slots (`persistence/SaveManager.java`, `PreparedStatement` only)
-- [ ] Enemy AI: chase the player, then BFS pathfinding
-- [ ] A boss fight
-- [ ] Sound effects, more tests
+The SQLite dependency in `pom.xml` is for a planned save-game feature and is not
+used yet.
