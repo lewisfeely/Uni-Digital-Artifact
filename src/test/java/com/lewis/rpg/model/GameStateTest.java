@@ -1,12 +1,16 @@
 package com.lewis.rpg.model;
 
+import com.lewis.rpg.model.entity.Player;
+import com.lewis.rpg.model.world.Direction;
+import com.lewis.rpg.model.world.Level;
+import com.lewis.rpg.model.world.Tile;
 import com.lewis.rpg.util.LevelLoader;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-
 
 class GameStateTest {
 

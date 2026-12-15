@@ -1,6 +1,10 @@
 package com.lewis.rpg.model;
 
+import com.lewis.rpg.model.hazard.Dart;
+import com.lewis.rpg.model.hazard.DartTrap;
+import com.lewis.rpg.model.world.Direction;
 import com.lewis.rpg.util.LevelLoader;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,18 +1,19 @@
 package com.lewis.rpg.view;
 
-import com.lewis.rpg.model.Arrow;
-import com.lewis.rpg.model.DamagePopup;
-import com.lewis.rpg.model.Dart;
-import com.lewis.rpg.model.DartTrap;
-import com.lewis.rpg.model.Direction;
-import com.lewis.rpg.model.Enemy;
-import com.lewis.rpg.model.GameMap;
 import com.lewis.rpg.model.GameState;
-import com.lewis.rpg.model.MeleeSwing;
-import com.lewis.rpg.model.Player;
-import com.lewis.rpg.model.RatNest;
 import com.lewis.rpg.model.Shop;
-import com.lewis.rpg.model.Tile;
+import com.lewis.rpg.model.combat.Arrow;
+import com.lewis.rpg.model.combat.DamagePopup;
+import com.lewis.rpg.model.combat.MeleeSwing;
+import com.lewis.rpg.model.entity.Enemy;
+import com.lewis.rpg.model.entity.Player;
+import com.lewis.rpg.model.hazard.Dart;
+import com.lewis.rpg.model.hazard.DartTrap;
+import com.lewis.rpg.model.hazard.RatNest;
+import com.lewis.rpg.model.world.Direction;
+import com.lewis.rpg.model.world.GameMap;
+import com.lewis.rpg.model.world.Tile;
+
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
@@ -22,8 +23,6 @@ import javafx.scene.text.TextAlignment;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
-
-
 
 public class GameRenderer {
     // screen layout
@@ -40,48 +39,48 @@ public class GameRenderer {
 
     // combat art
     // rat.png frames (drawn facing right): 0-1 scurry, 2 winding up, 3 bite
-    private final Image ratSheet = loadImage("rat.png");
-    private final Image arrowImage = loadImage("arrow.png");   // drawn pointing right
-    private final Image swingImage = loadImage("swing.png");   // arc drawn bulging to the right
+    private final Image ratSheet = loadImage("characters/rat.png");
+    private final Image arrowImage = loadImage("effects/arrow.png");   // drawn pointing right
+    private final Image swingImage = loadImage("effects/swing.png");   // arc drawn bulging to the right
     private static final long RAT_STEP_NANOS = 120_000_000L;   // swap scurry frames every 0.12 s
 
     // tiles, items and the player (each image is loaded once, when the renderer is created)
-    private final Image floorImage = loadImage("floor.png");
-    private final Image doorImage = loadImage("door.png");
-    private final Image doorOpenImage = loadImage("door_open.png");
-    private final Image keyImage = loadImage("key.png");
-    private final Image playerSheet = loadImage("player.png");
-    private final Image merchantImage = loadImage("merchant.png");   // 32x32, stands on a floor tile
+    private final Image floorImage = loadImage("tiles/floor.png");
+    private final Image doorImage = loadImage("tiles/door.png");
+    private final Image doorOpenImage = loadImage("tiles/door_open.png");
+    private final Image keyImage = loadImage("items/key.png");
+    private final Image playerSheet = loadImage("characters/player.png");
+    private final Image merchantImage = loadImage("characters/merchant.png");   // 32x32, stands on a floor tile
     // ratspawner.png: five 32x32 frames in a 2-wide grid (64x96) -
     // 0 dark cave mouth (the default), then 1-4 the yellow glow growing before a rat comes out
-    private final Image ratNestSheet = loadImage("ratspawner.png");
+    private final Image ratNestSheet = loadImage("traps/rat_nest.png");
     private static final int NEST_GLOW_FRAMES = 4;   // frames 1, 2, 3, 4
     // bowanimation.png: five 32x32 frames, drawn aiming right -
     // 0 standing, 1 lifting the bow, 2 bow up, 3 string drawn back, 4 arrow released
-    private final Image bowSheet = loadImage("bowanimation.png");
+    private final Image bowSheet = loadImage("characters/player_bow.png");
     /**
      * The order the bow frames play in after a shot. The arrow leaves the moment you press the key,
      * so the animation starts at full draw, shows the release, then lowers the bow again.
      */
     private static final int[] BOW_FRAME_ORDER = {3, 4, 4, 2, 1};
-    private final Image dartTrapImage = loadImage("dart_trap.png");          // drawn firing right
-    private final Image dartTrapWarningImage = loadImage("dart_trap_warning.png");
-    private final Image dartImage = loadImage("dart.png");
+    private final Image dartTrapImage = loadImage("traps/dart_trap.png");          // drawn firing right
+    private final Image dartTrapWarningImage = loadImage("traps/dart_trap_warning.png");
+    private final Image dartImage = loadImage("traps/dart.png");
     // orc_hammer_swing.png: five 48x48 frames, the orc drawn 8px in and 14px down in each
-    private final Image orcHammerSwingImage = loadImage("orc_hammer_swing.png");
+    private final Image orcHammerSwingImage = loadImage("characters/orc_hammer_swing.png");
     private static final int ORC_FRAME_SIZE = 48;
     // orc_walk.png: four 48x48 frames (left foot up, down, right foot up, down), lined up like the swing sheet
-    private final Image orcWalkImage = loadImage("orc_walk.png");
+    private final Image orcWalkImage = loadImage("characters/orc_walk.png");
     // the knight boss: 64x64 frames, so he stands far taller than one square
     // knight_walk.png: 4 frames (left foot up, down, right foot up, down), the shield swinging against his stride
     // knight_attack.png: 7 frames - 0 ready (your drawing), 1 sword raised, 2 sword tips forward,
     //                    3 swoop out, 4 swoop down, 5 the hit, 6 follow-through
-    private final Image knightWalkImage = loadImage("knight_walk.png");
-    private final Image knightAttackImage = loadImage("knight_attack.png");
+    private final Image knightWalkImage = loadImage("characters/knight_walk.png");
+    private final Image knightAttackImage = loadImage("characters/knight_attack.png");
     private static final int KNIGHT_FRAME_SIZE = 64;
     // knight_death.png: 7 frames, 96 wide x 64 tall - he stands where he does in the other sheets,
     // with room on the right to fall into: 0 struck, 1-2 drops to one knee, 3-4 topples, 5 lands, 6 lies still
-    private final Image knightDeathImage = loadImage("knight_death.png");
+    private final Image knightDeathImage = loadImage("characters/knight_death.png");
     private static final int KNIGHT_DEATH_FRAME_WIDTH = 96;
     /** How long each death frame shows, in seconds; the last one stays until he fades away. */
     private static final double[] KNIGHT_DEATH_FRAME_TIMES = {0.2, 0.2, 0.5, 0.12, 0.12, 0.25};
@@ -93,11 +92,11 @@ public class GameRenderer {
     private static final int KNIGHT_OFFSET_Y = -23;
 
     // dungeon walls
-    private final Image wallFaceImage = loadImage("wall_face.png");
-    private final Image wallFaceCrackedImage = loadImage("wall_face_cracked.png");
-    private final Image wallFaceMossyImage = loadImage("wall_face_mossy.png");
-    private final Image wallRockImage = loadImage("wall_rock.png");
-    private final Image torchSheet = loadImage("torch.png");               // 3 flame frames side by side
+    private final Image wallFaceImage = loadImage("tiles/wall_face.png");
+    private final Image wallFaceCrackedImage = loadImage("tiles/wall_face_cracked.png");
+    private final Image wallFaceMossyImage = loadImage("tiles/wall_face_mossy.png");
+    private final Image wallRockImage = loadImage("tiles/wall_rock.png");
+    private final Image torchSheet = loadImage("tiles/torch.png");               // 3 flame frames side by side
     private static final int TORCH_FRAMES = 3;
     private static final long TORCH_FRAME_NANOS = 130_000_000L;           // flame changes every 0.13 s
     private static final Color WALL_RIM = Color.rgb(70, 64, 80);          // lit edge where rock meets a room
@@ -105,7 +104,7 @@ public class GameRenderer {
 
     // chest animation
     // ChestAnimation.png frames: 0 closed, 1 lid lifting, 2 open, 3 open with sparkles
-    private final Image chestSheet = loadImage("ChestAnimation.png");
+    private final Image chestSheet = loadImage("items/chest.png");
     private static final int CHEST_FRAMES = 4;
     private static final int CHEST_OPEN_FRAME = 2;
     /** How fast the lid opens and closes, in frames per second. */

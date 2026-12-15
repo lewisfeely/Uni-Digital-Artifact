@@ -85,36 +85,54 @@ game with a message giving its line and column.
 
 ```
 src/main/java/com/lewis/rpg/
-├── Launcher.java         Run this from IntelliJ
-├── App.java              JavaFX window, keys, mouse and the game loop
-├── model/                Game rules - no JavaFX code here, so they can be unit tested
-│   ├── GameState.java      Every rule: movement, combat, levels, the shop, respawning
-│   ├── Level.java          One floor: its map, enemies, traps, nests and checkpoint
-│   ├── GameMap.java        The 2D int array of tiles + helper methods
-│   ├── Tile.java           Tile numbers stored in the map array
-│   ├── Direction.java      UP / DOWN / LEFT / RIGHT
-│   ├── Entity.java         Abstract base class: name, HP, position, gliding, hurtbox
-│   ├── Player.java         Extends Entity: gold, keys, weapon levels
-│   ├── Enemy.java          Extends Entity: rat / orc / knight stats and state machine
-│   ├── Combat.java         Random damage rolls
-│   ├── Hitbox.java         Rectangles for hit checks
-│   ├── MeleeSwing.java     The sword's hitbox while it swings
-│   ├── Arrow.java          An arrow in flight
-│   ├── DartTrap.java       A wall trap's firing timer
-│   ├── Dart.java           A dart in flight
-│   ├── RatNest.java        Spawns rats when the player is near
-│   ├── Shop.java           Upgrade prices and buying rules
-│   └── DamagePopup.java    Floating damage numbers
+├── Launcher.java             Run this from IntelliJ
+├── App.java                  JavaFX window, keys, mouse and the game loop
+├── model/                    Game rules - no JavaFX code here, so they can be unit tested
+│   ├── GameState.java          Every rule: movement, combat, levels, the shop, respawning
+│   ├── Shop.java               Upgrade prices and buying rules
+│   ├── world/                  The dungeon itself
+│   │   ├── Level.java            One floor: its map, enemies, traps, nests and checkpoint
+│   │   ├── GameMap.java          The 2D int array of tiles + helper methods
+│   │   ├── Tile.java             Tile numbers stored in the map array
+│   │   └── Direction.java        UP / DOWN / LEFT / RIGHT
+│   ├── entity/                 Things with HP that move around
+│   │   ├── Entity.java           Abstract base class: name, HP, position, gliding, hurtbox
+│   │   ├── Player.java           Extends Entity: gold, keys, weapon levels
+│   │   └── Enemy.java            Extends Entity: rat / orc / knight stats and state machine
+│   ├── combat/                 Attacks and damage
+│   │   ├── Combat.java           Random damage rolls
+│   │   ├── Hitbox.java           Rectangles for hit checks
+│   │   ├── MeleeSwing.java       The sword's hitbox while it swings
+│   │   ├── Arrow.java            An arrow in flight
+│   │   └── DamagePopup.java      Floating damage numbers
+│   └── hazard/                 Things in a level that hurt or spawn
+│       ├── DartTrap.java         A wall trap's firing timer
+│       ├── Dart.java             A dart in flight
+│       └── RatNest.java          Spawns rats when the player is near
 ├── view/
-│   └── GameRenderer.java   Loads the images and draws every frame on a Canvas
+│   └── GameRenderer.java       Loads the images and draws every frame on a Canvas
 └── util/
-    └── LevelLoader.java    Reads the level text files into Levels
+    └── LevelLoader.java        Reads the level text files into Levels
 
-src/main/resources/images/   Sprite sheets and tiles (PNG)
-src/main/resources/levels/   level1.txt, level2.txt, level3.txt (+ test_small.txt)
+src/main/resources/
+├── images/
+│   ├── tiles/        floor, walls, doors, wall torch
+│   ├── items/        key, chest
+│   ├── characters/   player, bow animation, merchant, rat, orc, knight
+│   ├── traps/        dart trap, dart, rat nest
+│   └── effects/      arrow, sword swing
+└── levels/           level1.txt, level2.txt, level3.txt
+
 src/test/java/com/lewis/rpg/model/   JUnit tests: GameStateTest, CombatTest,
-                                     DartTrapTest, DeathTest, RatNestTest, ShopTest
+                                     DartTrapTest, RatNestTest, ShopTest
+src/test/resources/levels/           test_small.txt (a small level used only by the tests)
+
+art/                  Source art: Piskel project and single knight frames (not loaded by the game)
 ```
+
+**Where to add things:** a new rule goes in `GameState`; a new enemy is a factory method in
+`Enemy`, a symbol in `LevelLoader` and its drawing in `GameRenderer`; a new image goes in the matching `images/` folder and
+is loaded in `GameRenderer` with `loadImage("folder/name.png")`.
 
 The SQLite dependency in `pom.xml` is for a planned save-game feature and is not
 used yet.

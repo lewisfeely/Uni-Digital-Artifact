@@ -1,5 +1,7 @@
 package com.lewis.rpg.model;
 
+import com.lewis.rpg.model.entity.Player;
+
 public final class Shop {
     // prices for each upgrade level, in gold
     public static final int[] SWORD_COSTS = {15, 30, 60};
@@ -23,7 +25,6 @@ public final class Shop {
         player.upgradeSword();
         return "Sword upgraded to level " + player.getSwordLevel() + "!";
     }
-
 
     public static String buyBow(Player player) {
         int price = nextCost(BOW_COSTS, player.getBowLevel());

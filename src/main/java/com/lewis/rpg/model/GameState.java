@@ -1,10 +1,23 @@
 package com.lewis.rpg.model;
 
+import com.lewis.rpg.model.combat.Arrow;
+import com.lewis.rpg.model.combat.Combat;
+import com.lewis.rpg.model.combat.DamagePopup;
+import com.lewis.rpg.model.combat.MeleeSwing;
+import com.lewis.rpg.model.entity.Enemy;
+import com.lewis.rpg.model.entity.Player;
+import com.lewis.rpg.model.hazard.Dart;
+import com.lewis.rpg.model.hazard.DartTrap;
+import com.lewis.rpg.model.hazard.RatNest;
+import com.lewis.rpg.model.world.Direction;
+import com.lewis.rpg.model.world.GameMap;
+import com.lewis.rpg.model.world.Level;
+import com.lewis.rpg.model.world.Tile;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
-
 
 public class GameState {
     // rewards and trap damage
@@ -196,7 +209,6 @@ public class GameState {
         aimY = y;
         hasAim = true;
     }
-
 
     public boolean swing() {
         if (swingCooldown > 0) {
@@ -457,7 +469,7 @@ public class GameState {
      * The one place the player takes damage from anything (darts, bites...).
      * At 0 HP the player is sent straight back to this level's checkpoint with full health.
      */
-    void damagePlayer(int amount, String whatHappened) {
+    public void damagePlayer(int amount, String whatHappened) {
         player.takeDamage(amount);
         popups.add(new DamagePopup(player.getCentreX(), player.getY(), "-" + amount, true));
         if (player.isAlive()) {
@@ -489,7 +501,7 @@ public class GameState {
     }
 
     /** An enemy may step here if it's walkable and nobody (player or enemy) is on it. */
-    boolean isFreeForEnemy(int row, int col) {
+    public boolean isFreeForEnemy(int row, int col) {
         boolean playerThere = player.getRow() == row && player.getCol() == col;
         return getMap().isWalkable(row, col) && !playerThere && enemyAt(row, col) == null;
     }
@@ -619,7 +631,7 @@ public class GameState {
         return arrowCooldown;
     }
 
-    Random getRandom() {
+    public Random getRandom() {
         return random;
     }
 

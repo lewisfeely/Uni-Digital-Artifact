@@ -1,9 +1,10 @@
 package com.lewis.rpg;
 
-import com.lewis.rpg.model.Direction;
 import com.lewis.rpg.model.GameState;
+import com.lewis.rpg.model.world.Direction;
 import com.lewis.rpg.util.LevelLoader;
 import com.lewis.rpg.view.GameRenderer;
+
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -15,7 +16,6 @@ import javafx.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.List;
-
 
 public class App extends Application {
 

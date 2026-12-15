@@ -1,14 +1,14 @@
 package com.lewis.rpg.util;
 
-import com.lewis.rpg.model.DartTrap;
-import com.lewis.rpg.model.Direction;
-import com.lewis.rpg.model.Enemy;
-import com.lewis.rpg.model.GameMap;
 import com.lewis.rpg.model.GameState;
-import com.lewis.rpg.model.Level;
-import com.lewis.rpg.model.Player;
-import com.lewis.rpg.model.RatNest;
-import com.lewis.rpg.model.Tile;
+import com.lewis.rpg.model.entity.Enemy;
+import com.lewis.rpg.model.entity.Player;
+import com.lewis.rpg.model.hazard.DartTrap;
+import com.lewis.rpg.model.hazard.RatNest;
+import com.lewis.rpg.model.world.Direction;
+import com.lewis.rpg.model.world.GameMap;
+import com.lewis.rpg.model.world.Level;
+import com.lewis.rpg.model.world.Tile;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -63,7 +63,6 @@ public final class LevelLoader {
         }
     }
 
-
     public static GameState parse(List<String> lines) {
         Level level = parseLevel(lines);
         if (!level.hasPlayerStart()) {
@@ -72,7 +71,6 @@ public final class LevelLoader {
         return new GameState(new Level[] {level},
                 new Player("Hero", level.getCheckpointRow(), level.getCheckpointCol()));
     }
-
 
     public static Level parseLevel(List<String> lines) {
         if (lines.isEmpty()) {

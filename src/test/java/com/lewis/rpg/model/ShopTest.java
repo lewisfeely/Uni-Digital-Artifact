@@ -1,6 +1,10 @@
 package com.lewis.rpg.model;
 
+import com.lewis.rpg.model.entity.Enemy;
+import com.lewis.rpg.model.entity.Player;
+import com.lewis.rpg.model.world.Direction;
 import com.lewis.rpg.util.LevelLoader;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
