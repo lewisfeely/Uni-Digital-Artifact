@@ -3,14 +3,7 @@ package com.lewis.rpg.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A sword swing: a square hitbox one tile in front of the player that exists
- * for a fraction of a second (DURATION).
- *
- * Because the hitbox lasts several frames, it could touch the same rat on every one of
- * them. To stop one swing doing damage 8 times, it remembers who it has already hit
- * (alreadyHit) and GameState skips those enemies.
- */
+
 public class MeleeSwing {
     /** How long the hitbox stays active, in seconds. */
     public static final double DURATION = 0.15;

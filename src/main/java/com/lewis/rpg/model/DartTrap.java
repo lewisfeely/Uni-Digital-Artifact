@@ -1,12 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * A shooter set into a wall that fires a dart in one direction at a steady rhythm.
- *
- * It works like a countdown timer: each frame takes the time that has passed off
- * timeUntilFire, and when it reaches 0 the trap fires and the timer starts again.
- * Time is measured in seconds, so it runs at the same speed on any computer.
- */
+
 public class DartTrap {
     /** How long before each shot the trap shows its warning glow. */
     public static final double WARNING_TIME = 0.4;
@@ -33,13 +27,7 @@ public class DartTrap {
         this.timeUntilFire = firstShotDelay;
     }
 
-    /**
-     * Moves the trap's clock forward.
-     * Adding fireInterval back (rather than setting it to fireInterval) keeps any leftover
-     * fraction of a second, so the rhythm stays exact over a long time.
-     * @param deltaSeconds time since the last update
-     * @return true if the trap fires during this update
-     */
+
     public boolean update(double deltaSeconds) {
         timeUntilFire -= deltaSeconds;
         if (timeUntilFire <= 0) {

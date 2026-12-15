@@ -1,10 +1,5 @@
 package com.lewis.rpg.model;
 
-/**
- * A damage number ("-3") that floats up from whoever was hit and fades out.
- * GameState creates one on every hit and removes it once its time runs out;
- * the renderer only reads it.
- */
 public class DamagePopup {
     /** Seconds the number stays on screen. */
     public static final double LIFETIME = 0.7;

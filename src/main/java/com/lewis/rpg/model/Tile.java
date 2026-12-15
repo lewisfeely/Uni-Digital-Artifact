@@ -1,13 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * The numbers stored in the map's 2D array, and what each one means.
- *
- * GameMap keeps the whole level as int[][] tiles. Rather than writing bare numbers like
- * "if (tile == 1)" all over the code, every number gets a name here, so the code reads
- * "if (tile == Tile.WALL)". Add new tile types here (stairs, pressure plates...) as the
- * game grows, and give each one a symbol in LevelLoader.
- */
+
 public final class Tile {
 
     public static final int FLOOR = 0;      // empty floor - can be walked on

@@ -1,10 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * A dart fired by a trap. Unlike the player, a dart moves smoothly between squares,
- * so its position is stored as doubles measured in squares:
- * x = 3.5 means the middle of column 3. It only ever flies in one of the 4 directions.
- */
+
 public class Dart {
     /** Squares per second - faster than walking pace, so you can't outrun it. */
     public static final double SPEED = 8.0;

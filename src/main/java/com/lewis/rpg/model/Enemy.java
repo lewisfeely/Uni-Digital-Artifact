@@ -1,21 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * An enemy that hunts the player. Its behaviour is a small state machine:
- * at any moment it is in exactly one State, and each frame the switch in update()
- * runs the code for that state, which may move it to another state.
- *
- *   IDLE     -> waits until the player comes within sight
- *   CHASE    -> steps one square towards the player every stepInterval seconds
- *   WINDUP   -> next to the player: stops for windupTime seconds (the player's warning)
- *   BITE     -> an attack hitbox appears in the square it faces, for BITE_TIME seconds
- *   COOLDOWN -> rests for cooldownTime seconds, then goes back to CHASE
- *
- * Every enemy runs the same state machine; a rat and an orc only differ in their numbers
- * (health, damage, timings...), which are set by the factory methods rat() and orc().
- *
- * Extends Entity, so it already has health, position, sliding and a hurtbox.
- */
+
 public class Enemy extends Entity {
 
     /** The states the enemy can be in. */

@@ -7,13 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Tests for the movement rules: walls, chests, keys, doors, facing and level loading.
- *
- * Each test builds a tiny level from a few lines of text with LevelLoader.parse,
- * does something (moves the player), then uses assertions to check the result.
- * No window is opened, because the rules in GameState never use JavaFX.
- */
+
 class GameStateTest {
 
     private GameState smallLevel() {

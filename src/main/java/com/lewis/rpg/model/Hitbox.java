@@ -1,12 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * A rectangle used to check whether two things touch.
- *
- * Measured in squares (1.0 = one tile), with (x, y) as the top-left corner.
- * Every character has a "hurtbox" (the area that can be hit), and every attack creates
- * a hitbox for as long as it is active. A hit happens when the two rectangles overlap.
- */
+
 public class Hitbox {
     // position and size, all in squares
     private final double x;        // left edge

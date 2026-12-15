@@ -3,16 +3,7 @@ package com.lewis.rpg.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * One floor of the dungeon: everything that belongs to that floor and stays there when you leave.
- *
- * GameState keeps every level in an array (Level[]) and points at the one you're on. Because
- * each Level holds its own map, traps, enemies and darts, leaving a level and coming back later
- * finds it exactly as you left it: opened chests stay open, dead rats stay dead.
- *
- * Things that travel WITH the player (HP, gold, keys, arrows in the air, the sword swing,
- * damage numbers) are not here - they stay in GameState.
- */
+
 public class Level {
     // the floor itself, built once by LevelLoader
     private final GameMap map;

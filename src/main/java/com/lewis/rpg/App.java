@@ -16,20 +16,9 @@ import javafx.stage.Stage;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * JavaFX entry point: creates the window, loads the first level, handles keys and the mouse,
- * and runs the game loop (about 60 frames a second) that updates and draws the game.
- *
- * App is the "glue" between the player and the game: it turns key presses and mouse movement
- * into calls on GameState (the rules), and asks GameRenderer (the drawing) to draw each frame.
- */
+
 public class App extends Application {
 
-    /**
-     * Every level in the game, in order: index 0 is level 1, index 1 is level 2...
-     * Every level must be the same size, because the window is sized from level 1.
-     * Swap test_small.txt for level1.txt once level1.txt has its '+' stairs.
-     */
     private static final String[] LEVEL_FILES = {
             "/levels/level1.txt",
             "/levels/level2.txt",

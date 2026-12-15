@@ -2,10 +2,7 @@ package com.lewis.rpg.model;
 
 import java.util.Random;
 
-/**
- * Shared combat rules, kept in one place so the sword, the bow and the rat's bite
- * all work out damage the same way.
- */
+
 public final class Combat {
 
     /** Private constructor: this class only holds static helper methods. */

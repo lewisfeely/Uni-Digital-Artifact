@@ -197,10 +197,7 @@ public class GameState {
         hasAim = true;
     }
 
-    /**
-     * Swings the sword towards the cursor, snapped to the nearest of 8 directions.
-     * @return true if a swing started (false while the sword is cooling down)
-     */
+
     public boolean swing() {
         if (swingCooldown > 0) {
             return false;   // still cooling down from the last swing

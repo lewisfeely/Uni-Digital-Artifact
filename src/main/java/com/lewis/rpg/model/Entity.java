@@ -1,16 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * Anything that lives on the map and has health: the player and enemies.
- * Player and Enemy both extend this class, so they share everything below
- * without repeating it (inheritance). It is abstract because there is no such
- * thing as a plain "Entity" in the game - only players and enemies.
- *
- * An entity has two positions:
- *  - row/col: the square it is on (used for walls, doors, chests and who stands where)
- *  - x/y: where it actually is right now, in squares; it glides from square to square
- *    so movement looks smooth, and hitboxes use it so hits match what you see.
- */
+
 public abstract class Entity {
     // identity and health
     private final String name;

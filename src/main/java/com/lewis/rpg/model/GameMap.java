@@ -1,15 +1,6 @@
 package com.lewis.rpg.model;
 
-/**
- * The dungeon level, stored as a 2D array of tile numbers (see {@link Tile}).
- *
- * tiles[row][col] - row is the vertical position (0 = top), col the horizontal one (0 = left).
- * The array is built by LevelLoader from a text file, and can be changed while the game
- * runs (opening a chest turns it into FLOOR, unlocking a door turns it into OPEN_DOOR).
- *
- * Enemies, darts and arrows are NOT stored in this array because they move;
- * they live in lists in GameState instead.
- */
+
 public class GameMap {
     /** The level: one int per square, each value one of the Tile constants. */
     private final int[][] tiles;

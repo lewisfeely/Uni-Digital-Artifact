@@ -23,18 +23,8 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Draws the game state onto a JavaFX canvas.
- * Positions come from the model: entities store where they really are (x/y in squares),
- * so this class just multiplies by TILE_SIZE and draws.
- *
- * This class only READS the game state - it never changes the rules. The one thing it
- * keeps for itself is purely visual (how open each chest's lid is), because that has no
- * effect on the game.
- *
- * Everything is redrawn from scratch every frame, back to front: floor and walls first,
- * then chests, traps, rats, the player, attacks, and finally the bar at the bottom.
- */
+
+
 public class GameRenderer {
     // screen layout
     public static final int TILE_SIZE = 32;    // pixels per square
