@@ -25,50 +25,40 @@ public class App extends Application {
             "/levels/level3.txt"
     };
 
-    // the two halves of the game: the rules and the drawing
     private GameState state;
     private final GameRenderer renderer = new GameRenderer();
 
-    /** Direction keys currently held down, most recently pressed last. */
     private final List<Direction> heldDirections = new ArrayList<>();
 
-    /** JavaFX calls this once when the program starts, passing in the window (the Stage). */
     @Override
     public void start(Stage stage) {
-        // load every level up front, so each one remembers its state when you leave it
         state = LevelLoader.loadGame(LEVEL_FILES);
 
-        // size the window to fit the map exactly, plus the bar at the bottom
         int width = state.getMap().getCols() * GameRenderer.TILE_SIZE;
         int height = state.getMap().getRows() * GameRenderer.TILE_SIZE + GameRenderer.HUD_HEIGHT;
 
-        // build the window's contents: a Canvas we can draw on, inside a Scene
         Canvas canvas = new Canvas(width, height);
-        GraphicsContext gc = canvas.getGraphicsContext2D();   // the "pen" used for all drawing
+        GraphicsContext gc = canvas.getGraphicsContext2D();
         Scene scene = new Scene(new StackPane(canvas));
 
-        // keyboard: a key goes down
         scene.setOnKeyPressed(event -> {
             KeyCode code = event.getCode();
-            // while the shop is open, only the shop's keys do anything
             if (state.isShopOpen()) {
                 switch (code) {
                     case DIGIT1, NUMPAD1 -> state.buySwordUpgrade();
                     case DIGIT2, NUMPAD2 -> state.buyBowUpgrade();
                     case ESCAPE -> state.closeShop();
-                    default -> { }   // any other key is ignored while shopping
+                    default -> { }
                 }
                 return;
             }
             switch (code) {
-                case J -> state.swing();              // sword towards the cursor (ignored while cooling down)
-                case K -> state.shootArrow();         // arrow at the cursor (ignored while cooling down)
+                case J -> state.swing();
+                case K -> state.shootArrow();
                 default -> {
-                    // movement keys: remember the key is held, and take a step straight away
                     Direction direction = toDirection(code);
                     if (direction != null && !heldDirections.contains(direction)) {
                         heldDirections.add(direction);
-                        // a quick tap still moves one square, even if released before the next frame
                         if (!state.getPlayer().isMoving()) {
                             state.movePlayer(direction);
                         }
@@ -76,61 +66,46 @@ public class App extends Application {
                 }
             }
         });
-        // mouse: aiming
-        // the mouse aims: convert pixels to squares and tell the game where the cursor is
         scene.setOnMouseMoved(event -> state.setAim(
                 event.getX() / GameRenderer.TILE_SIZE, event.getY() / GameRenderer.TILE_SIZE));
         scene.setOnMouseDragged(event -> state.setAim(
                 event.getX() / GameRenderer.TILE_SIZE, event.getY() / GameRenderer.TILE_SIZE));
-        // keyboard: a key comes back up - stop walking that way
         scene.setOnKeyReleased(event -> {
             Direction direction = toDirection(event.getCode());
             if (direction != null) {
                 heldDirections.remove(direction);
             }
         });
-        // if the window loses focus we never see the key-up, so forget held keys
         stage.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
             if (!isFocused) {
                 heldDirections.clear();
             }
         });
 
-        // the game loop: JavaFX calls handle() before every screen refresh (about 60 times a second)
         new AnimationTimer() {
-            private long lastNow = -1;   // time of the previous frame, -1 = no frame yet
+            private long lastNow = -1;
 
             @Override
             public void handle(long now) {
-                // seconds since the last frame; capped so a pause (e.g. dragging the window)
-                // doesn't make traps and darts jump forward
                 double deltaSeconds = lastNow < 0 ? 0 : Math.min((now - lastNow) / 1_000_000_000.0, 0.1);
                 lastNow = now;
-                // 1. move everything that runs on its own clock (traps, darts, arrows, rats, sliding)
                 state.update(deltaSeconds);
 
-                // 2. holding a key keeps walking: take the next step once the slide has finished
-                //    (the most recently pressed key wins, so pressing a new key changes direction)
                 if (state.isShopOpen()) {
-                    // forget held keys while shopping, or the player would walk straight back
-                    // into the merchant (and reopen the shop) the moment it closes
                     heldDirections.clear();
                 } else if (!heldDirections.isEmpty() && !state.getPlayer().isMoving()) {
                     state.movePlayer(heldDirections.get(heldDirections.size() - 1));
                 }
-                // 3. draw the frame
                 renderer.render(gc, state, now);
             }
         }.start();
 
-        // show the window
         stage.setTitle("Dungeon RPG");
         stage.setScene(scene);
         stage.setResizable(false);
         stage.show();
     }
 
-    /** Turns a key into a direction: arrow keys or WASD. Any other key gives null. */
     private Direction toDirection(KeyCode code) {
         return switch (code) {
             case UP, W -> Direction.UP;
@@ -141,7 +116,6 @@ public class App extends Application {
         };
     }
 
-    /** Starts JavaFX, which then calls start(...) above. Launcher calls this. */
     public static void main(String[] args) {
         launch(args);
     }

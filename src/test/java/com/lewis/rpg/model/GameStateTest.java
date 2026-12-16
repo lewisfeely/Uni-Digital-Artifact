@@ -56,7 +56,7 @@ class GameStateTest {
     @Test
     void lockedDoorBlocksWithoutKey() {
         GameState state = doorLevel();
-        state.movePlayer(Direction.RIGHT);           // now next to the door
+        state.movePlayer(Direction.RIGHT);
         assertFalse(state.movePlayer(Direction.RIGHT));
         assertEquals(Tile.DOOR, state.getMap().getTile(1, 4));
         assertEquals(3, state.getPlayer().getCol());
@@ -65,14 +65,14 @@ class GameStateTest {
     @Test
     void keyUnlocksDoorAndIsUsedUp() {
         GameState state = doorLevel();
-        state.movePlayer(Direction.LEFT);            // pick up the key
+        state.movePlayer(Direction.LEFT);
         assertEquals(1, state.getPlayer().getKeys());
         state.movePlayer(Direction.RIGHT);
         state.movePlayer(Direction.RIGHT);
-        state.movePlayer(Direction.RIGHT);           // unlock
+        state.movePlayer(Direction.RIGHT);
         assertEquals(Tile.OPEN_DOOR, state.getMap().getTile(1, 4));
         assertEquals(0, state.getPlayer().getKeys());
-        assertTrue(state.movePlayer(Direction.RIGHT)); // walk through
+        assertTrue(state.movePlayer(Direction.RIGHT));
         assertEquals(4, state.getPlayer().getCol());
     }
 
@@ -99,9 +99,6 @@ class GameStateTest {
                 () -> LevelLoader.parse(List.of("###", "#P", "###")));
     }
 
-    // levels (step 3)
-
-    /** Builds a GameState with two tiny levels in its array, the player starting on level 1. */
     private GameState twoLevels() {
         Level first = LevelLoader.parse(List.of(
                 "#####",
@@ -119,7 +116,7 @@ class GameStateTest {
         GameState state = twoLevels();
         assertEquals(0, state.getCurrentLevelIndex());
         assertEquals(2, state.getLevelCount());
-        assertEquals(1, state.getMap().countTiles(Tile.CHEST));   // level 1's map, which has the chest
+        assertEquals(1, state.getMap().countTiles(Tile.CHEST));
     }
 
     @Test
@@ -135,9 +132,6 @@ class GameStateTest {
                 () -> new GameState(new Level[0], new Player("Hero", 1, 1)));
     }
 
-    // travelling (steps 4 and 5)
-
-    /** Level 1: start, chest, then '+' stairs. Level 2: '-' stairs back, then floor. */
     private GameState stairsGame() {
         Level first = LevelLoader.parseLevel(List.of(
                 "######",
@@ -151,7 +145,6 @@ class GameStateTest {
                 new Player("Hero", first.getCheckpointRow(), first.getCheckpointCol()));
     }
 
-    /** Walks right n times. */
     private void walkRight(GameState state, int n) {
         for (int i = 0; i < n; i++) {
             state.movePlayer(Direction.RIGHT);
@@ -178,23 +171,23 @@ class GameStateTest {
     @Test
     void stairsUpTakeYouToTheNextLevelOnItsStairs() {
         GameState state = stairsGame();
-        walkRight(state, 3);                                   // chest, floor, stairs
+        walkRight(state, 3);
         assertEquals(1, state.getCurrentLevelIndex());
         assertEquals(1, state.getPlayer().getRow());
-        assertEquals(1, state.getPlayer().getCol());           // standing on level 2's '-'
+        assertEquals(1, state.getPlayer().getCol());
         assertEquals("You move up to level 2.", state.getMessage());
     }
 
     @Test
     void goingBackKeepsTheFirstLevelAsYouLeftIt() {
         GameState state = stairsGame();
-        walkRight(state, 3);                                   // opens the chest, then up to level 2
-        state.movePlayer(Direction.RIGHT);                     // step off the stairs...
-        state.movePlayer(Direction.LEFT);                      // ...and back onto them
+        walkRight(state, 3);
+        state.movePlayer(Direction.RIGHT);
+        state.movePlayer(Direction.LEFT);
         assertEquals(0, state.getCurrentLevelIndex());
-        assertEquals(4, state.getPlayer().getCol());           // back on level 1's '+'
-        assertEquals(0, state.getMap().countTiles(Tile.CHEST)); // the chest is still opened
-        assertEquals(10, state.getPlayer().getGold());          // and the gold came with you
+        assertEquals(4, state.getPlayer().getCol());
+        assertEquals(0, state.getMap().countTiles(Tile.CHEST));
+        assertEquals(10, state.getPlayer().getGold());
     }
 
     @Test
@@ -210,7 +203,7 @@ class GameStateTest {
     @Test
     void stairsOnTheLastLevelGoNowhere() {
         GameState state = stairsGame();
-        assertFalse(state.changeLevel(2));                     // there is no third level
+        assertFalse(state.changeLevel(2));
         assertFalse(state.changeLevel(-1));
         assertEquals(0, state.getCurrentLevelIndex());
     }

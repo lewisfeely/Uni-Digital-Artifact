@@ -12,10 +12,8 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The merchant: opening the shop, buying upgrades, prices, and upgraded damage. */
 class ShopTest {
 
-    /** A player standing next to the merchant ($), with a rat further along the corridor. */
     private GameState shopLevel() {
         GameState state = LevelLoader.parse(List.of(
                 "#######",
@@ -28,7 +26,7 @@ class ShopTest {
     @Test
     void walkingIntoTheMerchantOpensTheShop() {
         GameState state = shopLevel();
-        assertFalse(state.movePlayer(Direction.LEFT));   // he's solid
+        assertFalse(state.movePlayer(Direction.LEFT));
         assertTrue(state.isShopOpen());
         assertEquals(2, state.getPlayer().getCol());
     }
@@ -39,14 +37,14 @@ class ShopTest {
         player.addGold(20);
         Shop.buySword(player);
         assertEquals(1, player.getSwordLevel());
-        assertEquals(5, player.getGold());               // 20 - 15
+        assertEquals(5, player.getGold());
     }
 
     @Test
     void buyingWithoutEnoughGoldChangesNothing() {
         Player player = new Player("Hero", 1, 1);
         player.addGold(10);
-        String message = Shop.buyBow(player);            // costs 20
+        String message = Shop.buyBow(player);
         assertEquals(0, player.getBowLevel());
         assertEquals(10, player.getGold());
         assertTrue(message.startsWith("You need 20 gold"), message);
@@ -56,7 +54,7 @@ class ShopTest {
     void pricesGoUpEachLevelAndStopAtMax() {
         Player player = new Player("Hero", 1, 1);
         player.addGold(1000);
-        for (int i = 0; i < 5; i++) {                     // try to buy more levels than exist
+        for (int i = 0; i < 5; i++) {
             Shop.buySword(player);
         }
         assertEquals(Shop.maxSwordLevel(), player.getSwordLevel());
@@ -68,9 +66,9 @@ class ShopTest {
     void shopKeysOnlyWorkWhileTheShopIsOpen() {
         GameState state = shopLevel();
         state.getPlayer().addGold(100);
-        state.buySwordUpgrade();                         // shop closed: ignored
+        state.buySwordUpgrade();
         assertEquals(0, state.getPlayer().getSwordLevel());
-        state.movePlayer(Direction.LEFT);                // open it
+        state.movePlayer(Direction.LEFT);
         state.buySwordUpgrade();
         assertEquals(1, state.getPlayer().getSwordLevel());
         state.closeShop();
@@ -83,13 +81,13 @@ class ShopTest {
                 "#########",
                 "#$P....r#",
                 "#########"));
-        state.movePlayer(Direction.LEFT);                // open the shop
+        state.movePlayer(Direction.LEFT);
         Enemy rat = state.getEnemies().get(0);
         int startCol = rat.getCol();
         for (int i = 0; i < 100; i++) {
-            state.update(0.02);                          // 2 seconds pass...
+            state.update(0.02);
         }
-        assertEquals(startCol, rat.getCol());            // ...but the rat hasn't moved
+        assertEquals(startCol, rat.getCol());
     }
 
     @Test
@@ -99,26 +97,25 @@ class ShopTest {
         Player player = state.getPlayer();
         player.addGold(1000);
         for (int i = 0; i < 3; i++) {
-            Shop.buySword(player);                       // max level: +6 damage
+            Shop.buySword(player);
         }
         Enemy rat = state.getEnemies().get(0);
-        state.setAim(2.5, 1.5);                          // aim at the rat
+        state.setAim(2.5, 1.5);
         state.swing();
         state.update(0.02);
-        // a rat has 6 HP and a max-level sword does at least 3 + 6 = 9, so one hit kills it
         assertFalse(rat.isAlive());
     }
 
     @Test
     void shootingStartsTheBowAnimationFacingTheShot() {
         GameState state = shopLevel();
-        state.setAim(0.5, 1.5);                          // cursor to the left of the player
+        state.setAim(0.5, 1.5);
         state.shootArrow();
         assertEquals(GameState.BOW_ANIMATION_TIME, state.getBowAnimationTime(), 1e-9);
         assertTrue(state.isBowAimLeft());
         for (int i = 0; i < 30; i++) {
             state.update(0.02);
         }
-        assertEquals(0, state.getBowAnimationTime(), 1e-9);   // finished after 0.35 s
+        assertEquals(0, state.getBowAnimationTime(), 1e-9);
     }
 }

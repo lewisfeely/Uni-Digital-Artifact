@@ -15,7 +15,6 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Hitboxes, the sword, the bow and the rat - all tested by calling update(seconds), no window needed. */
 class CombatTest {
 
     private void runFor(GameState state, double seconds) {
@@ -36,14 +35,12 @@ class CombatTest {
         return state.getEnemies().get(0);
     }
 
-    // hitboxes
-
     @Test
     void overlappingHitboxesIntersect() {
         Hitbox a = new Hitbox(0, 0, 1, 1);
         assertTrue(a.intersects(new Hitbox(0.5, 0.5, 1, 1)));
-        assertFalse(a.intersects(new Hitbox(1.5, 0, 1, 1)));    // gap on the x axis
-        assertFalse(a.intersects(new Hitbox(0, 1.5, 1, 1)));    // gap on the y axis
+        assertFalse(a.intersects(new Hitbox(1.5, 0, 1, 1)));
+        assertFalse(a.intersects(new Hitbox(0, 1.5, 1, 1)));
     }
 
     @Test
@@ -55,13 +52,11 @@ class CombatTest {
         }
     }
 
-    // sword
-
     @Test
     void swingHitsRatInFront() {
         GameState state = level("######", "#Pr..#", "######");
         Enemy rat = onlyEnemy(state);
-        state.setAim(4.5, 1.5);            // cursor to the right
+        state.setAim(4.5, 1.5);
         assertTrue(state.swing());
         state.update(0.02);
         int damage = rat.getMaxHp() - rat.getHp();
@@ -72,7 +67,7 @@ class CombatTest {
     void swingBehindMisses() {
         GameState state = level("######", "#.Pr.#", "######");
         Enemy rat = onlyEnemy(state);
-        state.setAim(0.5, 1.5);            // cursor to the left, rat is on the right
+        state.setAim(0.5, 1.5);
         state.swing();
         runFor(state, 0.2);
         assertEquals(rat.getMaxHp(), rat.getHp());
@@ -84,7 +79,7 @@ class CombatTest {
         Enemy rat = onlyEnemy(state);
         state.setAim(4.5, 1.5);
         state.swing();
-        runFor(state, MeleeSwing.DURATION + 0.05);   // the hitbox overlaps the rat on several frames
+        runFor(state, MeleeSwing.DURATION + 0.05);
         int damage = rat.getMaxHp() - rat.getHp();
         assertTrue(damage >= 3 && damage <= 5, "damage was " + damage);
     }
@@ -102,7 +97,7 @@ class CombatTest {
     void killingRatRemovesItAndGivesGold() {
         GameState state = level("######", "#Pr..#", "######");
         Enemy rat = onlyEnemy(state);
-        rat.takeDamage(rat.getMaxHp() - 1);   // 1 HP left
+        rat.takeDamage(rat.getMaxHp() - 1);
         state.setAim(4.5, 1.5);
         state.swing();
         state.update(0.02);
@@ -110,15 +105,13 @@ class CombatTest {
         assertEquals(rat.getGoldDrop(), state.getPlayer().getGold());
     }
 
-    // bow
-
     @Test
     void arrowHitsRatAtRange() {
         GameState state = level("##########", "#P......r#", "##########");
         Enemy rat = onlyEnemy(state);
         state.setAim(8.5, 1.5);
         assertTrue(state.shootArrow());
-        runFor(state, 0.8);                // about 7 squares at 10 squares a second
+        runFor(state, 0.8);
         int damage = rat.getMaxHp() - rat.getHp();
         assertTrue(damage >= 2 && damage <= 3, "damage was " + damage);
         assertTrue(state.getArrows().isEmpty());
@@ -141,8 +134,6 @@ class CombatTest {
         assertEquals(1, state.getArrows().size());
     }
 
-    // the rat
-
     @Test
     void playerCannotWalkIntoRat() {
         GameState state = level("#####", "#Pr.#", "#####");
@@ -152,7 +143,7 @@ class CombatTest {
 
     @Test
     void ratChasesPlayerInSight() {
-        GameState state = level("##########", "#P....r..#", "##########");   // 5 squares away: in sight
+        GameState state = level("##########", "#P....r..#", "##########");
         Enemy rat = onlyEnemy(state);
         runFor(state, 1.0);
         assertTrue(rat.getCol() < 6, "rat stayed at column " + rat.getCol());
@@ -160,7 +151,6 @@ class CombatTest {
 
     @Test
     void ratStaysIdleWhenFarAway() {
-        // further away than the rat's sight range (15 squares), so it never notices you
         GameState state = level("######################", "#P..................r#", "######################");
         Enemy rat = onlyEnemy(state);
         runFor(state, 1.0);
@@ -172,9 +162,9 @@ class CombatTest {
     void ratWindsUpThenBites() {
         GameState state = level("#####", "#Pr.#", "#####");
         Player player = state.getPlayer();
-        runFor(state, 0.2);                       // still winding up
+        runFor(state, 0.2);
         assertEquals(player.getMaxHp(), player.getHp());
-        runFor(state, 0.5);                       // the bite has landed
+        runFor(state, 0.5);
         int damage = player.getMaxHp() - player.getHp();
         assertTrue(damage >= 1 && damage <= 3, "damage was " + damage);
     }
@@ -183,22 +173,20 @@ class CombatTest {
     void steppingAwayDuringWindupDodgesTheBite() {
         GameState state = level("#######", "#.Pr..#", "#######");
         Player player = state.getPlayer();
-        runFor(state, 0.1);                        // rat starts winding up
+        runFor(state, 0.1);
         state.movePlayer(Direction.LEFT);
-        runFor(state, 0.4);                        // bite happens where the player was
+        runFor(state, 0.4);
         assertEquals(player.getMaxHp(), player.getHp());
     }
 
     @Test
     void twoRatsCanBothBiteAtOnce() {
-        GameState state = level("#####", "#rPr#", "#####");   // a rat on each side bites at the same moment
+        GameState state = level("#####", "#rPr#", "#####");
         Player player = state.getPlayer();
         runFor(state, 0.7);
         int damage = player.getMaxHp() - player.getHp();
-        assertTrue(damage >= 2 && damage <= 6, "damage was " + damage);   // two bites of 1-3
+        assertTrue(damage >= 2 && damage <= 6, "damage was " + damage);
     }
-
-    // the orc
 
     @Test
     void capitalOInALevelMakesAnOrc() {
@@ -218,7 +206,7 @@ class CombatTest {
     void orcWarnsForLongerThanARat() {
         GameState state = level("#####", "#PO.#", "#####");
         Player player = state.getPlayer();
-        runFor(state, 0.5);                        // a rat would have bitten by now (0.4 s windup)
+        runFor(state, 0.5);
         assertEquals(player.getMaxHp(), player.getHp());
         assertEquals(Enemy.State.WINDUP, onlyEnemy(state).getState());
     }
@@ -227,13 +215,11 @@ class CombatTest {
     void orcSmashesHardAndSaysSo() {
         GameState state = level("#####", "#PO.#", "#####");
         Player player = state.getPlayer();
-        runFor(state, 0.8);                        // 0.7 s windup, then the smash
+        runFor(state, 0.8);
         int damage = player.getMaxHp() - player.getHp();
         assertTrue(damage >= 10 && damage <= 15, "damage was " + damage);
         assertTrue(state.getMessage().startsWith("The Orc smashes you"), state.getMessage());
     }
-
-    // the knight boss
 
     @Test
     void capitalBInALevelMakesTheKnight() {
@@ -247,9 +233,7 @@ class CombatTest {
     void knightsHurtboxCoversHisWholeBody() {
         Enemy knight = Enemy.knight(5, 5);
         Hitbox body = knight.getHurtbox();
-        // a point at head height, most of a square above his feet, still counts as a hit
         assertTrue(body.intersects(new Hitbox(5.5, 4.5, 0.05, 0.05)));
-        // a rat's hurtbox at the same spot doesn't reach that high
         assertFalse(Enemy.rat(5, 5).getHurtbox().intersects(new Hitbox(5.5, 4.5, 0.05, 0.05)));
     }
 
@@ -257,9 +241,9 @@ class CombatTest {
     void knightSlashesHardAndSaysSo() {
         GameState state = level("#####", "#PB.#", "#####");
         Player player = state.getPlayer();
-        runFor(state, 0.5);                        // still raising his sword (0.6 s windup)
+        runFor(state, 0.5);
         assertEquals(player.getMaxHp(), player.getHp());
-        runFor(state, 0.3);                        // the slash lands
+        runFor(state, 0.3);
         int damage = player.getMaxHp() - player.getHp();
         assertTrue(damage >= 12 && damage <= 18, "damage was " + damage);
         assertTrue(state.getMessage().startsWith("The Knight slashes you"), state.getMessage());
@@ -271,24 +255,22 @@ class CombatTest {
         Enemy knight = onlyEnemy(state);
         state.setAim(4.5, 1.5);
         state.shootArrow();
-        runFor(state, 0.3);                          // the arrow reaches him while he marches
+        runFor(state, 0.3);
         assertTrue(knight.getHp() < knight.getMaxHp());
     }
 
     @Test
     void knightMarchesWithoutStopping() {
-        // a long corridor, so he has several squares to walk before reaching you
         GameState state = level("#############", "#P.........B#", "#############");
         Enemy knight = onlyEnemy(state);
-        runFor(state, 0.6);                          // let him wake up and start walking
+        runFor(state, 0.6);
         int framesStill = 0;
-        for (int i = 0; i < 90; i++) {               // 1.5 seconds of marching, 60 frames a second
+        for (int i = 0; i < 90; i++) {
             state.update(1.0 / 60);
             if (knight.getState() == Enemy.State.CHASE && !knight.isMoving()) {
                 framesStill++;
             }
         }
-        // at most a single frame's pause per step (about 3 steps in 1.5 s) - before, he stood still for ~12
         assertTrue(framesStill <= 3, "stood still for " + framesStill + " frames");
     }
 
@@ -297,8 +279,8 @@ class CombatTest {
         GameState state = level("#############", "#P.........B#", "#############");
         Enemy knight = onlyEnemy(state);
         int startCol = knight.getCol();
-        runFor(state, 0.45 * 4 + 0.05);              // four step intervals
-        assertEquals(4, startCol - knight.getCol(), 1);   // about 4 squares, the same pace as before
+        runFor(state, 0.45 * 4 + 0.05);
+        assertEquals(4, startCol - knight.getCol(), 1);
     }
 
     @Test
@@ -306,9 +288,9 @@ class CombatTest {
         for (String enemy : new String[] {"r", "O"}) {
             GameState state = level("#############", "#P........." + enemy + "#", "#############");
             Enemy e = onlyEnemy(state);
-            runFor(state, 0.5);                      // let it wake up and start moving
+            runFor(state, 0.5);
             int framesStill = 0;
-            for (int i = 0; i < 60; i++) {           // 1 second at 60 frames a second
+            for (int i = 0; i < 60; i++) {
                 state.update(1.0 / 60);
                 if (e.getState() == Enemy.State.CHASE && !e.isMoving()) {
                     framesStill++;

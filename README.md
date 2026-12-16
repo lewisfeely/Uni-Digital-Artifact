@@ -129,10 +129,3 @@ src/test/resources/levels/           test_small.txt (a small level used only by 
 
 art/                  Source art: Piskel project and single knight frames (not loaded by the game)
 ```
-
-**Where to add things:** a new rule goes in `GameState`; a new enemy is a factory method in
-`Enemy`, a symbol in `LevelLoader` and its drawing in `GameRenderer`; a new image goes in the matching `images/` folder and
-is loaded in `GameRenderer` with `loadImage("folder/name.png")`.
-
-The SQLite dependency in `pom.xml` is for a planned save-game feature and is not
-used yet.
