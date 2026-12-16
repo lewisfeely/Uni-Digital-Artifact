@@ -8,19 +8,44 @@ The project practises core programming skills: 2D arrays, loops, methods, classe
 inheritance (an abstract `Entity` class), enums, file handling (levels are read from
 text files), a game loop and JUnit unit tests.
 
-## Getting started (Mac)
+## Getting started
 
-1. **Install IntelliJ IDEA Community Edition** (free): https://www.jetbrains.com/idea/download
-2. **Open this folder** in IntelliJ (File → Open → `Uni-Digital-Artifact`).
+### What you need to install
+
+| Install | Where to get it | Notes |
+| --- | --- | --- |
+| **Java 21 JDK** | [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21) | Any JDK 21 or newer works |
+| **VS Code** *or* **IntelliJ IDEA Community Edition** | [code.visualstudio.com](https://code.visualstudio.com) / [jetbrains.com/idea](https://www.jetbrains.com/idea/download) | Either editor works |
+| **Extension Pack for Java** (VS Code only) | VS Code Extensions panel, by Microsoft | Includes Java language support, the debugger, Maven support and the test runner |
+
+Nothing else needs installing by hand. JavaFX 21 and JUnit 5 are listed in `pom.xml`
+and download automatically the first time the project is opened (this needs internet).
+
+### Running in VS Code
+
+1. **Open the project folder**: File → Open Folder → `Uni-Digital-Artifact`
+   (the folder that contains `pom.xml`, not a folder above it).
+2. **Wait for the Maven import** to finish in the status bar. This downloads JavaFX and JUnit.
+3. **Run the game**: open `src/main/java/com/lewis/rpg/Launcher.java` and click **Run**
+   above `main`. Always start from `Launcher` - running `App` directly gives a
+   "JavaFX runtime components are missing" error.
+4. **Run the tests**: open the **Testing** panel (flask icon) and press ▶ Run Tests.
+
+If VS Code reports a Java version error, open the Command Palette (Cmd/Ctrl + Shift + P)
+→ *Java: Configure Java Runtime* and choose JDK 21.
+
+### Running in IntelliJ IDEA
+
+1. **Open this folder** in IntelliJ (File → Open → `Uni-Digital-Artifact`).
    It detects `pom.xml` as a Maven project and downloads JavaFX and JUnit.
    If it asks, click *Load Maven Project* / *Trust Project*.
-3. **Set the JDK to Java 21**: File → Project Structure → Project → SDK.
+2. **Set the JDK to Java 21**: File → Project Structure → Project → SDK.
    If you don't have one, choose *Add SDK → Download JDK* → version 21, vendor
    *Eclipse Temurin*.
-4. **Run the game**: open `src/main/java/com/lewis/rpg/Launcher.java` and click the
+3. **Run the game**: open `src/main/java/com/lewis/rpg/Launcher.java` and click the
    green ▶ next to `main`. Alternatively, in the Maven panel run
    *Plugins → javafx → javafx:run*.
-5. **Run the tests**: right-click `src/test/java` → *Run 'All Tests'*.
+4. **Run the tests**: right-click `src/test/java` → *Run 'All Tests'*.
 
 ## Controls
 
